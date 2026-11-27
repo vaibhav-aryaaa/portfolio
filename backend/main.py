@@ -12,7 +12,7 @@ from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
@@ -25,13 +25,16 @@ logging.basicConfig(
 )
 logger = logging.getLogger("portfolio-backend")
 
-# Rate Limiter setup (B6)
+# Rate Limiter setup (B6, Follow-up 3)
 # Note on Vercel Serverless: In-memory rate limiting is scoped per serverless instance.
 # For production DDoS mitigation and global rate limits, a Vercel Firewall rule is recommended.
+# Only trust X-Forwarded-For when os.getenv("VERCEL") is set (Vercel overwrites/appends client IP at edge).
+# In local/standalone environments, fall back strictly to request.client.host to avoid header spoofing.
 def get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    if os.getenv("VERCEL"):
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
     return get_remote_address(request) or "127.0.0.1"
 
 limiter = Limiter(key_func=get_client_ip)
@@ -105,9 +108,15 @@ Strict Rules:
 
 SYSTEM_PROMPT = BASE_SYSTEM_PROMPT.format(knowledge_base=KB_CONTENT)
 
-# Initialize Provider Clients (B4, B11)
+# Initialize Provider Clients (B4, B11, Follow-up 2)
+# Timeouts: Groq default 10s, Gemini default 15s. Worst-case sequential total is 25s,
+# fitting comfortably within Vercel's default function maxDuration.
+# Groq client uses max_retries=0 so Gemini fallback is our only retry path.
+GROQ_TIMEOUT = float(os.getenv("GROQ_TIMEOUT", "10.0"))
+GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "15000"))
+
 groq_api_key = os.getenv("GROQ_API_KEY")
-client = Groq(api_key=groq_api_key, timeout=20.0) if groq_api_key else None
+client = Groq(api_key=groq_api_key, timeout=GROQ_TIMEOUT, max_retries=0) if groq_api_key else None
 groq_model_name = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 groq_max_tokens = int(os.getenv("GROQ_MAX_TOKENS", "1200"))
 
@@ -179,7 +188,7 @@ def restore_contractions(text: str) -> str:
     text = re.sub(r"\b[Tt]heyve\b", "they've", text)
     return text
 
-# Core provider call functions (B2, B3)
+# Core provider call functions (B2, B3, Follow-up 2)
 def call_groq(query: str, history: List[ChatMessageModel]) -> Optional[ModelOutputSchema]:
     if not client:
         logger.warning("Groq client is not initialized.")
@@ -196,7 +205,7 @@ def call_groq(query: str, history: List[ChatMessageModel]) -> Optional[ModelOutp
             response_format={"type": "json_object"},
             temperature=0.3,
             max_tokens=groq_max_tokens,
-            timeout=20.0
+            timeout=GROQ_TIMEOUT
         )
 
         choice = completion.choices[0]
@@ -235,11 +244,15 @@ def call_gemini(query: str, history: List[ChatMessageModel]) -> Optional[ModelOu
             contents.append(types.Content(role=role, parts=[types.Part.from_text(text=msg.content)]))
         contents.append(types.Content(role="user", parts=[types.Part.from_text(text=query)]))
 
+        # Explicit timeout configured through google-genai SDK's HttpOptions (Follow-up 2)
+        http_options = types.HttpOptions(timeout=GEMINI_TIMEOUT_MS)
+
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT,
             response_mime_type="application/json",
             response_schema=ModelOutputSchema,
-            temperature=0.3
+            temperature=0.3,
+            http_options=http_options
         )
 
         completion = gemini_client.models.generate_content(
