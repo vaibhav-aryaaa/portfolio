@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Info, Briefcase, Code2, UserPlus, User, FileText, X, ChevronLeft, ChevronRight, Sun, Moon } from 'lucide-react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import { ArrowRight, Info, Briefcase, Code2, UserPlus, User, FileText, X, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring, type MotionValue } from 'framer-motion';
-import { projectsData, type Project } from './data/projects';
+import type { Project } from './data/projects';
 import { skillsData } from './data/skills';
-import FluidCursor from './components/FluidCursor';
-import ExperienceTimeline from './components/ExperienceTimeline';
 import { useTypewriterPlaceholder } from './hooks/useTypewriterPlaceholder';
+
+const FluidCursor = lazy(() => import('./components/FluidCursor'));
+const ExperienceTimeline = lazy(() => import('./components/ExperienceTimeline'));
+const ProjectsCarousel = lazy(() => import('./components/ProjectsCarousel'));
+const ProjectModal = lazy(() => import('./components/ProjectModal'));
 
 type ViewState = 'landing' | 'chat';
 
@@ -22,19 +25,29 @@ function MemojiAvatar({ type, className = "" }: { type: 'landing' | 'chat'; clas
   const [hasError, setHasError] = useState(false);
   
   const fallbackEmoji = type === 'landing' ? '🙋🏽‍♂️' : '👨🏽‍💻';
+  const avifSrc = type === 'landing' ? '/assets/memoji/landing-340.avif' : '/assets/memoji/chat-340.avif';
+  const webpSrc = type === 'landing' ? '/assets/memoji/landing-340.webp' : '/assets/memoji/chat-340.webp';
   const imgSrc = type === 'landing' ? '/assets/memoji/landing.png' : '/assets/memoji/chat.png';
   
   if (hasError) {
-    return <span className={`${className} flex items-center justify-center`}>{fallbackEmoji}</span>;
+    return <span className={`${className} flex items-center justify-center`} aria-hidden="true">{fallbackEmoji}</span>;
   }
   
   return (
-    <img 
-      src={imgSrc} 
-      alt={`${type} memoji`} 
-      className={`${className} object-contain`}
-      onError={() => setHasError(true)}
-    />
+    <picture className={`${className} flex items-center justify-center`}>
+      <source type="image/avif" srcSet={avifSrc} />
+      <source type="image/webp" srcSet={webpSrc} />
+      <img 
+        src={imgSrc} 
+        alt={type === 'landing' ? "Vaibhav Arya Memoji" : "Chat Memoji"} 
+        width={type === 'landing' ? 96 : 40}
+        height={type === 'landing' ? 96 : 40}
+        decoding="async"
+        fetchPriority={type === 'landing' ? 'high' : 'auto'}
+        className="w-full h-full object-contain"
+        onError={() => setHasError(true)}
+      />
+    </picture>
   );
 }
 
@@ -88,34 +101,6 @@ function ProfileImage({ className = "" }: { className?: string }) {
         />
       </picture>
     </div>
-  );
-}
-
-interface ProjectImageProps {
-  src: string;
-  fallbackSrc?: string;
-  alt: string;
-  className?: string;
-}
-
-function ProjectImage({ src, fallbackSrc, alt, className = "" }: ProjectImageProps) {
-  const [imgSrc, setImgSrc] = useState(src);
-  
-  React.useEffect(() => {
-    setImgSrc(src);
-  }, [src]);
-  
-  return (
-    <img 
-      src={imgSrc} 
-      alt={alt} 
-      className={className}
-      onError={() => {
-        if (fallbackSrc && imgSrc !== fallbackSrc) {
-          setImgSrc(fallbackSrc);
-        }
-      }}
-    />
   );
 }
 
@@ -410,13 +395,18 @@ export default function App() {
         }}
         theme={theme} 
       />
-      <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} theme={theme} />
+      <Suspense fallback={null}>
+        {selectedProject && (
+          <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} theme={theme} />
+        )}
+      </Suspense>
     </div>
   );
 }
 
 function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['type']) => void, theme?: string }) {
   const [input, setInput] = useState('');
+  const [loadCursor, setLoadCursor] = useState(false);
   const dynamicPlaceholder = useTypewriterPlaceholder([
     "Ask me anything...",
     "Ask me about SolveIQ...",
@@ -428,30 +418,63 @@ function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['
     "Turn on dark mode..."
   ]);
 
+  useEffect(() => {
+    // Only load FluidCursor if device has fine pointer (not touch) and doesn't prefer reduced motion
+    const hasFinePointer = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    
+    if (hasFinePointer && !prefersReducedMotion) {
+      if ('requestIdleCallback' in window) {
+        const handle = (window as any).requestIdleCallback(() => setLoadCursor(true), { timeout: 2000 });
+        return () => (window as any).cancelIdleCallback(handle);
+      } else {
+        const timer = setTimeout(() => setLoadCursor(true), 800);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, []);
+
   const handleSubmit = () => {
     onQuery(input, 'general');
   };
 
   return (
     <>
-      <FluidCursor />
+      {loadCursor && (
+        <Suspense fallback={null}>
+          <FluidCursor />
+        </Suspense>
+      )}
       <motion.div 
-        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
         transition={{ duration: 0.4 }}
         className="flex flex-col items-center justify-center w-full max-w-3xl mt-24 md:mt-32 px-4"
       >
         <div className="text-center mb-6">
-          <h2 className={`text-2xl sm:text-3xl font-serif italic mb-3 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-300' : 'text-slate-700'}`}>Hey, I'm Vaibhav 👋</h2>
-          <h1 className={`text-5xl sm:text-7xl md:text-8xl font-serif font-bold tracking-tight transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>AI Engineer</h1>
+          <h2 className={`text-2xl sm:text-3xl font-serif italic mb-3 ${theme === 'dark' ? 'text-zinc-300' : 'text-slate-700'}`}>
+            Hey, I'm Vaibhav 👋
+          </h2>
+          <h1 className={`text-5xl sm:text-7xl md:text-8xl font-serif font-bold tracking-tight ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>
+            AI Engineer
+          </h1>
         </div>
 
-        <motion.div className="w-24 h-24 mb-8 flex items-center justify-center text-5xl">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3, delay: 0.05 }}
+          className="w-24 h-24 mb-8 flex items-center justify-center text-5xl"
+        >
           <MemojiAvatar type="landing" className="w-full h-full" />
         </motion.div>
 
-        <div className="w-full relative max-w-xl mb-10">
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.1 }}
+          className="w-full relative max-w-xl mb-10"
+        >
           <input 
             type="text" 
             value={input}
@@ -461,24 +484,30 @@ function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['
             className={`w-full backdrop-blur-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.06)] rounded-full py-4 pl-6 pr-14 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all placeholder:text-slate-500 ${
               theme === 'dark' 
                 ? 'bg-zinc-900/40 border-zinc-800/60 text-zinc-100' 
-                : 'bg-white/40 border-white/60 text-slate-855'
+                : 'bg-white/40 border-white/60 text-slate-800'
             }`}
           />
           <button 
             onClick={handleSubmit}
+            aria-label="Send message"
             className="absolute right-2 top-2 bottom-2 aspect-square bg-blue-500 hover:bg-blue-600 rounded-full flex items-center justify-center text-white transition-colors shadow-md cursor-pointer"
           >
             <ArrowRight className="w-5 h-5" />
           </button>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-wrap justify-center gap-3">
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.15 }}
+          className="flex flex-wrap justify-center gap-3"
+        >
           <LandingPrompt icon={<User className="w-5 h-5 text-teal-600" />} label="Me" onClick={() => onQuery("Tell me about yourself.", 'me')} theme={theme} />
           <LandingPrompt icon={<Briefcase className="w-5 h-5 text-emerald-600" />} label="Projects" onClick={() => onQuery("Show me your projects.", 'projects')} theme={theme} />
           <LandingPrompt icon={<FileText className="w-5 h-5 text-violet-600" />} label="Experience" onClick={() => onQuery("Tell me about your work experience.", 'resume')} theme={theme} />
           <LandingPrompt icon={<Code2 className="w-5 h-5 text-indigo-600" />} label="Skills" onClick={() => onQuery("What are your skills?", 'skills')} theme={theme} />
           <LandingPrompt icon={<UserPlus className="w-5 h-5 text-amber-600" />} label="Contact" onClick={() => onQuery("How can I contact you?", 'general')} theme={theme} />
-        </div>
+        </motion.div>
       </motion.div>
     </>
   );
@@ -607,8 +636,16 @@ function ChatView({
               className="w-full flex flex-col"
             >
               {activeMessage?.type === 'me' && <MeProfile theme={theme} />}
-              {activeMessage?.type === 'projects' && <ProjectsCarousel onSelectProject={onSelectProject} theme={theme} />}
-              {activeMessage?.type === 'resume' && <ExperienceTimeline />}
+              {activeMessage?.type === 'projects' && (
+                <Suspense fallback={<div className="h-96 w-full flex items-center justify-center text-slate-400">Loading projects...</div>}>
+                  <ProjectsCarousel onSelectProject={onSelectProject} theme={theme} />
+                </Suspense>
+              )}
+              {activeMessage?.type === 'resume' && (
+                <Suspense fallback={<div className="h-96 w-full flex items-center justify-center text-slate-400">Loading timeline...</div>}>
+                  <ExperienceTimeline />
+                </Suspense>
+              )}
               {activeMessage?.type === 'skills' && (
                 <SkillsExpertise 
                   onSelectSkill={(skill) => onQuery(`Tell me about your experience with ${skill}.`, 'skills')} 
@@ -841,190 +878,6 @@ function MeProfile({ theme }: { theme?: string }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function ProjectsCarousel({ onSelectProject, theme }: { onSelectProject: (p: Project) => void, theme?: string }) {
-  const scrollRef = React.useRef<HTMLDivElement>(null);
-
-  const scroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const { scrollLeft, clientWidth } = scrollRef.current;
-      const scrollTo = direction === 'left' ? scrollLeft - clientWidth * 0.8 : scrollLeft + clientWidth * 0.8;
-      scrollRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
-    }
-  };
-
-  return (
-    <div className="w-full flex flex-col items-center mb-10 relative">
-      <div className="w-full text-left mb-6">
-        <h2 className={`text-3xl font-bold tracking-tight transition-colors duration-500 ${theme === 'dark' ? 'text-slate-100' : 'text-slate-800'}`}>My Projects</h2>
-      </div>
-      
-      {/* Carousel Container */}
-      <div 
-        ref={scrollRef}
-        className="w-full flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide no-scrollbar pt-4 pb-6 -mx-4 px-4 sm:mx-0 sm:px-0"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        {projectsData.map((project) => (
-          <div 
-            key={project.id}
-            onClick={() => onSelectProject(project)}
-            className="shrink-0 w-72 h-96 bg-slate-900 rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden cursor-pointer group snap-center shadow-lg transition-all hover:shadow-xl hover:-translate-y-2"
-            style={{ isolation: 'isolate' }}
-          >
-            {/* Background Image with Overlay */}
-            <div className="absolute inset-0 z-0">
-              <ProjectImage src={project.thumbnail} fallbackSrc={project.fallbackThumbnail} alt={project.title} className="w-full h-full object-cover opacity-50 group-hover:opacity-70 group-hover:scale-110 transition-all duration-700 ease-out" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent" />
-            </div>
-            
-            {/* Content */}
-            <div className="relative z-10 flex flex-col h-full">
-              <p className="text-white/80 text-sm font-medium mb-1 tracking-wide">{project.category}</p>
-              <h3 className="text-white text-3xl font-bold tracking-tight">{project.title}</h3>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Navigation Arrows */}
-      <div className="flex w-full items-center justify-end gap-3 mt-2 pr-4 sm:pr-0">
-        <button 
-          onClick={() => scroll('left')} 
-          className={`w-10 h-10 flex items-center justify-center rounded-full border transition-colors shadow-sm cursor-pointer ${
-            theme === 'dark'
-              ? 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-100 border-slate-800/80'
-              : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 border-transparent'
-          }`}
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button 
-          onClick={() => scroll('right')} 
-          className={`w-10 h-10 flex items-center justify-center rounded-full border transition-colors shadow-sm cursor-pointer ${
-            theme === 'dark'
-              ? 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-100 border-slate-800/80'
-              : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 border-transparent'
-          }`}
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ProjectModal({ project, onClose, theme }: { project: Project | null, onClose: () => void, theme?: string }) {
-  if (!project) return null;
-
-  return (
-    <AnimatePresence>
-      {project && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 sm:p-6 md:p-8 pt-28 md:pt-32">
-          {/* Backdrop */}
-          <motion.div 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-          />
-          
-          {/* Modal Content */}
-          <motion.div 
-            initial={{ opacity: 0, y: 40, scale: 0.95 }} 
-            animate={{ opacity: 1, y: 0, scale: 1 }} 
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className={`relative w-full max-w-3xl max-h-[calc(100vh-8rem)] md:max-h-[calc(100vh-10rem)] rounded-[2rem] shadow-2xl overflow-y-auto transition-colors duration-500 ${
-              theme === 'dark' ? 'bg-zinc-950 text-zinc-100 border border-zinc-800/80' : 'bg-white text-slate-800'
-            }`}
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {/* Close Button */}
-            <button 
-              onClick={onClose}
-              className={`absolute top-6 right-6 w-8 h-8 flex items-center justify-center rounded-full transition-colors z-20 cursor-pointer ${
-                theme === 'dark' ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400' : 'bg-slate-100 hover:bg-slate-200 text-slate-505'
-              }`}
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="p-8 md:p-12">
-              <p className={`text-sm font-medium mb-2 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-500'}`}>{project.category}</p>
-              <h2 className={`text-4xl md:text-5xl font-bold tracking-tight mb-10 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-50' : 'text-slate-900'}`}>{project.title}</h2>
-              
-              {/* Description */}
-              <div className={`rounded-2xl p-6 md:p-8 mb-10 border transition-colors duration-500 ${
-                theme === 'dark' ? 'bg-zinc-900/60 border-zinc-800/70' : 'bg-slate-50 border-slate-100'
-              }`}>
-                <p className={`leading-relaxed text-[17px] mb-8 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-300' : 'text-slate-700'}`}>
-                  {project.description}
-                </p>
-                
-                {/* Technologies */}
-                <div>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Technologies</p>
-                  <div className="flex flex-wrap gap-2">
-                    {project.technologies.map(tech => (
-                      <span 
-                        key={tech} 
-                        className={`px-3 py-1.5 border rounded-md text-sm font-medium shadow-sm transition-colors duration-500 ${
-                          theme === 'dark' ? 'bg-zinc-950 border-zinc-800 text-zinc-300' : 'bg-white border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Links */}
-              <div className="mb-10">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  Links
-                </p>
-                <div className="flex flex-col gap-2">
-                  {project.links.map(link => (
-                    <a 
-                      key={link.label} 
-                      href={link.url} 
-                      target="_blank" 
-                      rel="noreferrer" 
-                      className={`flex items-center justify-between p-4 rounded-xl transition-colors group font-medium border ${
-                        theme === 'dark' 
-                          ? 'bg-zinc-900/60 hover:bg-zinc-900 border-zinc-800 text-zinc-200' 
-                          : 'bg-slate-50 hover:bg-slate-100 border-slate-100 text-slate-800'
-                      }`}
-                    >
-                      {link.label}
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-650 transition-colors" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-
-              {/* Screenshots */}
-              <div className="w-full flex flex-col gap-6">
-                {project.screenshots.map((img, i) => (
-                  <ProjectImage 
-                    key={i} 
-                    src={img} 
-                    fallbackSrc={project.fallbackScreenshots?.[i]} 
-                    alt={`${project.title} screenshot ${i+1}`} 
-                    className={`w-full rounded-2xl shadow-sm border object-cover ${
-                      theme === 'dark' ? 'border-zinc-800' : 'border-slate-100'
-                    }`} 
-                  />
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
   );
 }
 

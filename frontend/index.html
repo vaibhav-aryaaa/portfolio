@@ -5,18 +5,146 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vaibhav Arya | AI Engineer</title>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-LN93QXZVTT"></script>
+
+    <!-- Immediate theme resolution before first render to prevent flash and render delays -->
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('theme');
+          var isDark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Preload critical LCP font (Playfair Display 700 Bold) -->
+    <link rel="preload" href="/fonts/playfair-display-700.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Critical CSS for instant LCP heading paint and Zero CLS -->
+    <style>
+      @font-face {
+        font-family: 'Playfair Display';
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url('/fonts/playfair-display-700.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Playfair Display';
+        font-style: italic;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/fonts/playfair-display-400-italic.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Playfair Display Fallback';
+        src: local('Georgia Italic'), local('Georgia'), local('Times New Roman Italic'), local('serif');
+        font-style: italic;
+        size-adjust: 104%;
+        ascent-override: 95%;
+        descent-override: 25%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: 'Playfair Display Fallback';
+        src: local('Georgia'), local('Times New Roman'), local('serif');
+        font-style: normal;
+        size-adjust: 104%;
+        ascent-override: 95%;
+        descent-override: 25%;
+        line-gap-override: 0%;
+      }
+      .critical-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 48rem;
+        margin: 6rem auto 0;
+        padding: 0 1rem;
+        text-align: center;
+      }
+      .critical-hero-content {
+        margin-bottom: 1.5rem;
+      }
+      .critical-hero-sub {
+        font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+        font-style: italic;
+        font-size: 1.5rem;
+        line-height: 2rem;
+        margin: 0 0 0.75rem 0;
+        color: #334155;
+      }
+      .critical-hero-title {
+        font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+        font-weight: 700;
+        font-size: 3rem;
+        line-height: 1;
+        letter-spacing: -0.025em;
+        margin: 0;
+        color: #0f172a;
+      }
+      @media (min-width: 640px) {
+        .critical-hero-sub { font-size: 1.875rem; line-height: 2.25rem; }
+        .critical-hero-title { font-size: 4.5rem; }
+      }
+      @media (min-width: 768px) {
+        .critical-hero { margin-top: 8rem; }
+        .critical-hero-title { font-size: 6rem; }
+      }
+      .dark .critical-hero-sub { color: #d4d4d8; }
+      .dark .critical-hero-title { color: #f4f4f5; }
+    </style>
+
+    <!-- Google Analytics (deferred until after load + idle / first interaction) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
 
-      gtag('config', 'G-LN93QXZVTT');
+      function loadAnalytics() {
+        if (window.__analyticsLoaded) return;
+        window.__analyticsLoaded = true;
+        var script = document.createElement('script');
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-LN93QXZVTT';
+        script.async = true;
+        script.fetchPriority = 'low';
+        document.head.appendChild(script);
+        gtag('config', 'G-LN93QXZVTT');
+      }
+
+      function scheduleAnalytics() {
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(loadAnalytics, { timeout: 3000 });
+        } else {
+          setTimeout(loadAnalytics, 1500);
+        }
+      }
+
+      if (document.readyState === 'complete') {
+        scheduleAnalytics();
+      } else {
+        window.addEventListener('load', scheduleAnalytics, { once: true });
+      }
+      ['pointerdown', 'keydown', 'scroll'].forEach(function(evt) {
+        window.addEventListener(evt, loadAnalytics, { once: true, passive: true });
+      });
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="critical-hero" class="critical-hero">
+        <div class="critical-hero-content">
+          <h2 class="critical-hero-sub">Hey, I'm Vaibhav 👋</h2>
+          <h1 class="critical-hero-title">AI Engineer</h1>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
