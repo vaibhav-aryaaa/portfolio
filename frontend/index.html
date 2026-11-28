@@ -57,6 +57,45 @@
         descent-override: 25%;
         line-gap-override: 0%;
       }
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      body {
+        background-color: #FDFDFD;
+        color: #1e293b;
+      }
+      .dark body {
+        background-color: #000000;
+        color: #f1f5f9;
+      }
+      .critical-hero-wrapper {
+        min-height: 100vh;
+        min-height: 100dvh;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        background-color: #FDFDFD;
+        color: #1e293b;
+        box-sizing: border-box;
+      }
+      .dark .critical-hero-wrapper {
+        background-color: #000000;
+        color: #f1f5f9;
+      }
+      .critical-hero-main {
+        flex: 1 1 0%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        position: relative;
+        z-index: 10;
+        box-sizing: border-box;
+      }
       .critical-hero {
         display: flex;
         flex-direction: column;
@@ -64,11 +103,18 @@
         justify-content: center;
         width: 100%;
         max-width: 48rem;
-        margin: 6rem auto 0;
-        padding: 0 1rem;
-        text-align: center;
+        margin-top: 6rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        box-sizing: border-box;
+      }
+      @media (min-width: 768px) {
+        .critical-hero {
+          margin-top: 8rem;
+        }
       }
       .critical-hero-content {
+        text-align: center;
         margin-bottom: 1.5rem;
       }
       .critical-hero-sub {
@@ -95,7 +141,6 @@
         .critical-hero-title { font-size: 4.5rem; }
       }
       @media (min-width: 768px) {
-        .critical-hero { margin-top: 8rem; }
         .critical-hero-title { font-size: 6rem; }
       }
       .dark .critical-hero-sub {
@@ -105,6 +150,32 @@
       .dark .critical-hero-title {
         color: #f4f4f5;
         color: oklch(96.7% 0.001 286.375);
+      }
+      .critical-hero-memoji {
+        width: 6rem;
+        height: 6rem;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+      .critical-hero-memoji picture,
+      .critical-hero-memoji img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .critical-hero-input-placeholder {
+        width: 100%;
+        max-width: 36rem;
+        height: 3.875rem;
+        margin-bottom: 2.5rem;
+        box-sizing: border-box;
+      }
+      .critical-hero-chips-placeholder {
+        height: 2.75rem;
+        box-sizing: border-box;
       }
     </style>
 
@@ -145,11 +216,32 @@
   </head>
   <body>
     <div id="root">
-      <div id="critical-hero" class="critical-hero">
-        <div class="critical-hero-content">
-          <h2 class="critical-hero-sub">Hey, I'm Vaibhav 👋</h2>
-          <h1 class="critical-hero-title">AI Engineer</h1>
-        </div>
+      <div id="critical-hero" class="critical-hero-wrapper">
+        <main class="critical-hero-main">
+          <div class="critical-hero">
+            <div class="critical-hero-content">
+              <h2 class="critical-hero-sub">Hey, I'm Vaibhav 👋</h2>
+              <h1 class="critical-hero-title">AI Engineer</h1>
+            </div>
+            <div class="critical-hero-memoji">
+              <picture>
+                <source type="image/avif" srcset="/assets/memoji/landing-340.avif" />
+                <source type="image/webp" srcset="/assets/memoji/landing-340.webp" />
+                <img 
+                  src="/assets/memoji/landing.png" 
+                  alt="Vaibhav Arya Memoji" 
+                  width="96" 
+                  height="96" 
+                  fetchpriority="high" 
+                  decoding="async" 
+                  class="w-full h-full object-contain"
+                />
+              </picture>
+            </div>
+            <div class="critical-hero-input-placeholder" aria-hidden="true"></div>
+            <div class="critical-hero-chips-placeholder" aria-hidden="true"></div>
+          </div>
+        </main>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
