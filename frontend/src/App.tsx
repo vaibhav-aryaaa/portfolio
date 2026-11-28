@@ -11,14 +11,20 @@ const ProjectsCarousel = lazy(() => import('./components/ProjectsCarousel'));
 const ProjectModal = lazy(() => import('./components/ProjectModal'));
 
 type ViewState = 'landing' | 'chat';
+export type MessageOrigin = 'typed' | 'chip' | 'skill';
+export type MessageStatus = 'pending' | 'done' | 'error';
+export type MessageIntent = 'projects' | 'skills' | 'resume' | 'general' | 'me' | 'contact';
 
 interface ChatMessage {
   id: string;
   query: string;
-  type: 'projects' | 'skills' | 'resume' | 'general' | 'me' | 'contact';
-  title: string;
+  status: MessageStatus;
+  type: MessageIntent;
+  title?: string;
   ai_text?: string;
   provider?: string;
+  origin?: MessageOrigin;
+  isThemeCommand?: boolean;
 }
 
 function MemojiAvatar({ type, className = "" }: { type: 'landing' | 'chat'; className?: string }) {
@@ -104,41 +110,190 @@ function ProfileImage({ className = "" }: { className?: string }) {
   );
 }
 
-interface StreamingTextProps {
-  text: string;
-  speed?: number;
-  renderText: (t: string) => React.ReactNode;
+function parseInlineTokens(text: string): React.ReactNode[] {
+  if (!text) return [];
+
+  // Match URLs, inline code, or bold (supporting unclosed ** during streaming)
+  const regex = /(https?:\/\/[^\s]+|`[^`]+`|\*\*[^*]+(?:\*\*|$))/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('http://') || token.startsWith('https://')) {
+      let cleanUrl = token;
+      let trailing = '';
+      const trailingMatch = token.match(/[.,;:!?)]+$/);
+      if (trailingMatch) {
+        cleanUrl = token.slice(0, -trailingMatch[0].length);
+        trailing = trailingMatch[0];
+      }
+      nodes.push(
+        <React.Fragment key={`link-${match.index}`}>
+          <a 
+            href={cleanUrl} 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline break-all font-semibold"
+          >
+            {cleanUrl}
+          </a>
+          {trailing}
+        </React.Fragment>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
+      nodes.push(
+        <code 
+          key={`code-${match.index}`}
+          className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-xs font-semibold text-pink-600 dark:text-pink-400"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith('**')) {
+      const content = token.endsWith('**') && token.length >= 4 
+        ? token.slice(2, -2) 
+        : token.slice(2);
+      nodes.push(
+        <strong key={`bold-${match.index}`} className="font-semibold text-slate-900 dark:text-white">
+          {content}
+        </strong>
+      );
+    } else {
+      nodes.push(token);
+    }
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+
+  return nodes;
 }
 
-function StreamingText({ text, speed = 8, renderText }: StreamingTextProps) {
-  const [displayedText, setDisplayedText] = useState('');
+function SafeMarkdown({ text }: { text: string }) {
+  if (!text) return null;
+
+  const lines = text.split('\n');
+  const blocks: React.ReactNode[] = [];
+  let currentListItems: string[] = [];
+  let blockIndex = 0;
+
+  const flushList = () => {
+    if (currentListItems.length > 0) {
+      const items = [...currentListItems];
+      currentListItems = [];
+      blocks.push(
+        <ul key={`list-${blockIndex++}`} className="list-disc pl-5 my-2 space-y-1">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed">
+              {parseInlineTokens(item)}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const bulletMatch = line.match(/^[\s]*[-*]\s+(.*)$/);
+    if (bulletMatch) {
+      currentListItems.push(bulletMatch[1]);
+    } else {
+      flushList();
+      const trimmed = line.trim();
+      if (trimmed) {
+        blocks.push(
+          <p key={`p-${blockIndex++}`} className="my-1.5 first:mt-0 last:mb-0 leading-relaxed">
+            {parseInlineTokens(line)}
+          </p>
+        );
+      }
+    }
+  }
+  flushList();
+
+  return <div className="space-y-1 text-[15px] leading-relaxed">{blocks}</div>;
+}
+
+interface StreamingTextProps {
+  text: string;
+}
+
+function StreamingText({ text }: StreamingTextProps) {
+  const prefersReducedMotion = typeof window !== 'undefined' && 
+    window.matchMedia && 
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const [displayedLength, setDisplayedLength] = useState<number>(() => {
+    return prefersReducedMotion ? text.length : 0;
+  });
+
+  const isComplete = displayedLength >= text.length;
 
   useEffect(() => {
-    setDisplayedText('');
-    if (!text) return;
+    if (prefersReducedMotion) return;
+    if (displayedLength >= text.length) return;
 
-    let currentIndex = 0;
-    const interval = setInterval(() => {
-      currentIndex++;
-      setDisplayedText(text.slice(0, currentIndex));
-      if (currentIndex >= text.length) {
-        clearInterval(interval);
-      }
-    }, speed);
+    // Fast streaming capped at ~1.5 - 2.0s duration for any answer length
+    const intervalTime = 25;
+    const totalSteps = 45;
+    const stepSize = Math.max(1, Math.ceil(text.length / totalSteps));
 
-    return () => clearInterval(interval);
-  }, [text, speed]);
+    const timer = setInterval(() => {
+      setDisplayedLength(prev => {
+        const next = prev + stepSize;
+        if (next >= text.length) {
+          clearInterval(timer);
+          return text.length;
+        }
+        return next;
+      });
+    }, intervalTime);
 
-  return <>{renderText(displayedText)}</>;
+    return () => clearInterval(timer);
+  }, [text, prefersReducedMotion, displayedLength]);
+
+  const handleFinish = () => {
+    if (!isComplete) {
+      setDisplayedLength(text.length);
+    }
+  };
+
+  const visibleText = isComplete ? text : text.slice(0, displayedLength);
+
+  return (
+    <div 
+      onClick={handleFinish} 
+      title={isComplete ? undefined : "Click to display immediately"}
+      className={!isComplete ? "cursor-pointer select-text" : "select-text"}
+    >
+      <SafeMarkdown text={visibleText} />
+    </div>
+  );
 }
 
 export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewState, setViewState] = useState<ViewState>('landing');
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
+  const [typingStatus, setTypingStatus] = useState<'thinking' | 'waking'>('thinking');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('theme');
@@ -156,113 +311,212 @@ export default function App() {
     }
   }, [theme]);
 
-  const handleQuery = async (query: string, typeHint: string = 'general') => {
+  const handleQuery = async (
+    query: string, 
+    typeHint: MessageIntent = 'general',
+    originHint: MessageOrigin = 'typed'
+  ) => {
+    const q = query.trim();
+    if (!q || isTyping) return;
+
     if (viewState === 'landing') {
       setViewState('chat');
     }
 
-    const normalizedQuery = query.toLowerCase().trim();
-    const isDarkOrder = normalizedQuery.includes('dark mode') || normalizedQuery.includes('enable dark') || normalizedQuery.includes('turn on dark') || normalizedQuery.includes('go dark');
-    const isLightOrder = normalizedQuery.includes('light mode') || normalizedQuery.includes('enable light') || normalizedQuery.includes('turn on light') || normalizedQuery.includes('go light');
+    // Abort previous in-flight request if any
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
-    if (isDarkOrder || isLightOrder) {
-      setIsTyping(true);
-      const targetTheme = isDarkOrder ? 'dark' : 'light';
+    // Strict theme command detection (F6)
+    const themeMatch = q.match(/^(?:please\s+)?(?:can\s+you\s+)?(?:turn\s+on|enable|switch\s+to|go|use|activate)\s+(?:the\s+)?(dark|light)(?:\s+mode)?[.!]?$/i);
+    if (themeMatch) {
+      const targetTheme = themeMatch[1].toLowerCase() as 'dark' | 'light';
       setTheme(targetTheme);
       
-      const userMsg: ChatMessage = { 
-        id: Date.now().toString(), 
-        query, 
-        type: 'general', 
-        title: "Query" 
+      const themeMsg: ChatMessage = {
+        id: Date.now().toString(),
+        query: q,
+        status: 'done',
+        type: 'general',
+        title: "Theme Switch",
+        ai_text: `Sure! I have switched the portfolio theme to ${targetTheme} mode.`,
+        isThemeCommand: true,
+        origin: originHint
       };
-      setChatHistory(prev => [...prev, userMsg]);
-      setActiveIndex(chatHistory.length);
-
-      setTimeout(() => {
-        const aiMsg: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          query: query,
-          type: 'general',
-          title: "Theme Switch",
-          ai_text: `Sure! I have switched the portfolio theme to ${targetTheme} mode.`
-        };
-        setChatHistory(prev => [...prev, aiMsg]);
-        setActiveIndex(chatHistory.length + 1);
-        setIsTyping(false);
-      }, 1000);
+      setChatHistory(prev => [...prev, themeMsg]);
       return;
     }
-    
-    setIsTyping(true);
-    const userMsg: ChatMessage = { 
-      id: Date.now().toString(), 
-      query, 
-      type: typeHint as any, 
-      title: "Query" 
-    };
-    
-    setChatHistory(prev => [...prev, userMsg]);
-    setActiveIndex(chatHistory.length);
-    
-    try {
-      // Enforce a snappy 600ms typing animation for responsive feedback
-      const minDelayPromise = new Promise(resolve => setTimeout(resolve, 600));
-      
-      const historyPayload = chatHistory.flatMap(msg => {
-        const msgs = [{ role: 'user', content: msg.query }];
-        if (msg.ai_text) {
-          msgs.push({ role: 'assistant', content: msg.ai_text });
-        }
-        return msgs;
-      });
 
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-      const responsePromise = fetch(`${apiUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, history: historyPayload })
-      });
-      
-      const [response] = await Promise.all([responsePromise, minDelayPromise]);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+    const turnId = Date.now().toString();
+    const pendingMsg: ChatMessage = {
+      id: turnId,
+      query: q,
+      status: 'pending',
+      type: typeHint,
+      title: "Query",
+      origin: originHint
+    };
+
+    setChatHistory(prev => [...prev, pendingMsg]);
+    setIsTyping(true);
+    setTypingStatus('thinking');
+
+    const wakingTimer = setTimeout(() => {
+      setTypingStatus('waking');
+    }, 4000);
+
+    let timedOut = false;
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 35000);
+
+    try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        throw new Error('OFFLINE');
       }
-      
-      const data = await response.json();
-      console.log(`[AI Response] Generated via: ${data.provider}`);
-      
+
+      const isProd = import.meta.env.PROD;
+      const envApiUrl = import.meta.env.VITE_API_URL;
+      if (isProd && !envApiUrl) {
+        console.error("[Config Error] VITE_API_URL is missing in production environment. Please configure VITE_API_URL in your hosting platform.");
+        throw new Error('MISSING_API_URL');
+      }
+
+      const effectiveApiUrl = envApiUrl || 'http://localhost:8000';
+
+      // History payload: only done non-theme turns with ai_text, last 10 turns (F1)
+      const historyPayload = chatHistory
+        .filter(msg => msg.status === 'done' && msg.ai_text && !msg.isThemeCommand)
+        .slice(-10)
+        .flatMap(msg => [
+          { role: 'user', content: msg.query },
+          { role: 'assistant', content: msg.ai_text as string }
+        ]);
+
+      const minDelayPromise = new Promise(resolve => setTimeout(resolve, 600));
+
+      let response: Response | null = null;
+      let lastError: unknown = null;
+
+      // Auto-retry once on 5xx or connection error (F5)
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          response = await fetch(`${effectiveApiUrl}/api/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: q, history: historyPayload }),
+            signal: controller.signal
+          });
+
+          if (response.status >= 500 && attempt === 0 && !controller.signal.aborted) {
+            await new Promise(r => setTimeout(r, 1000));
+            continue;
+          }
+          lastError = null;
+          break;
+        } catch (err: unknown) {
+          lastError = err;
+          if (controller.signal.aborted) {
+            break;
+          }
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 1000));
+            continue;
+          }
+          break;
+        }
+      }
+
+      if (controller.signal.aborted) {
+        if (timedOut) {
+          throw new Error('TIMEOUT');
+        }
+        return;
+      }
+
+      if (lastError) {
+        throw lastError;
+      }
+
+      if (!response) {
+        throw new Error('NO_RESPONSE');
+      }
+
+      if (!response.ok) {
+        if (response.status === 429) {
+          throw new Error('RATE_LIMIT');
+        }
+        if (response.status >= 500) {
+          throw new Error('SERVER_ERROR');
+        }
+        throw new Error(`HTTP_${response.status}`);
+      }
+
+      const [data] = await Promise.all([response.json(), minDelayPromise]);
+
+      if (controller.signal.aborted) return;
+
       let responseTitle = "Response";
       if (data.intent === 'projects') responseTitle = "My Projects";
       if (data.intent === 'skills') responseTitle = "Skills & Expertise";
       if (data.intent === 'resume') responseTitle = "Professional Experience";
       if (data.intent === 'me') responseTitle = "About Me";
-      
-      const aiMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        query: query,
-        type: data.intent || 'general',
-        title: responseTitle,
-        ai_text: data.ai_text,
-        provider: data.provider
-      };
-      
-      setChatHistory(prev => [...prev, aiMsg]);
-      setActiveIndex(chatHistory.length + 1);
-    } catch (error) {
+      if (data.intent === 'contact') responseTitle = "Contact";
+
+      setChatHistory(prev => prev.map(msg => {
+        if (msg.id === turnId) {
+          return {
+            ...msg,
+            status: 'done',
+            type: (data.intent as MessageIntent) || typeHint,
+            title: responseTitle,
+            ai_text: data.ai_text,
+            provider: data.provider
+          };
+        }
+        return msg;
+      }));
+    } catch (error: unknown) {
+      if (controller.signal.aborted && !timedOut) {
+        return;
+      }
+
       console.error("Failed to fetch AI response", error);
-      const errorMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        query: query,
-        type: 'general',
-        title: "Error",
-        ai_text: "Sorry, my brain is currently offline. Please try again later."
-      };
-      setChatHistory(prev => [...prev, errorMsg]);
-      setActiveIndex(chatHistory.length + 1);
+
+      let errorAiText = "Sorry, my brain is currently offline. Please try again later.";
+      const errMsg = error instanceof Error ? error.message : '';
+      if ((typeof navigator !== 'undefined' && !navigator.onLine) || errMsg === 'OFFLINE') {
+        errorAiText = "You appear to be offline. Please check your internet connection.";
+      } else if (timedOut || errMsg === 'TIMEOUT') {
+        errorAiText = "Request timed out. The server took too long to respond. Please try again.";
+      } else if (errMsg === 'RATE_LIMIT') {
+        errorAiText = "Too many requests. Please wait a minute before asking again.";
+      } else if (errMsg === 'SERVER_ERROR' || errMsg.includes('Failed to fetch') || errMsg === 'NO_RESPONSE') {
+        errorAiText = "I'm having trouble connecting to my brain right now. Please try again in a moment.";
+      } else if (errMsg === 'MISSING_API_URL') {
+        errorAiText = "Configuration error: Backend API URL is not set. Please configure VITE_API_URL.";
+      }
+
+      setChatHistory(prev => prev.map(msg => {
+        if (msg.id === turnId) {
+          return {
+            ...msg,
+            status: 'error',
+            title: "Error",
+            ai_text: errorAiText
+          };
+        }
+        return msg;
+      }));
     } finally {
+      clearTimeout(wakingTimer);
+      clearTimeout(timeoutTimer);
       setIsTyping(false);
+      setTypingStatus('thinking');
     }
   };
 
@@ -370,15 +624,14 @@ export default function App() {
       <main className="flex-1 flex flex-col items-center w-full z-10 relative">
         <AnimatePresence mode="wait">
           {viewState === 'landing' ? (
-            <LandingView key="landing" onQuery={handleQuery} theme={theme} />
+            <LandingView key="landing" onQuery={handleQuery} isTyping={isTyping} theme={theme} />
           ) : (
             <ChatView 
               key="chat" 
               history={chatHistory} 
-              activeIndex={activeIndex} 
-              setActiveIndex={setActiveIndex} 
               onQuery={handleQuery}
               isTyping={isTyping}
+              typingStatus={typingStatus}
               onSelectProject={setSelectedProject}
               theme={theme}
             />
@@ -391,7 +644,7 @@ export default function App() {
         onClose={() => setIsModalOpen(false)} 
         onContactClick={() => {
           setIsModalOpen(false);
-          handleQuery("How can I contact you?", 'general');
+          handleQuery("How can I contact you?", 'contact', 'chip');
         }}
         theme={theme} 
       />
@@ -404,7 +657,15 @@ export default function App() {
   );
 }
 
-function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['type']) => void, theme?: string }) {
+function LandingView({ 
+  onQuery, 
+  isTyping, 
+  theme 
+}: { 
+  onQuery: (q: string, t?: MessageIntent, origin?: MessageOrigin) => void, 
+  isTyping: boolean, 
+  theme?: string 
+}) {
   const [input, setInput] = useState('');
   const [loadCursor, setLoadCursor] = useState(false);
   const dynamicPlaceholder = useTypewriterPlaceholder([
@@ -435,7 +696,10 @@ function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['
   }, []);
 
   const handleSubmit = () => {
-    onQuery(input, 'general');
+    const q = input.trim();
+    if (!q || isTyping) return;
+    onQuery(q, 'general', 'typed');
+    setInput('');
   };
 
   return (
@@ -478,10 +742,12 @@ function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['
           <input 
             type="text" 
             value={input}
+            maxLength={500}
+            disabled={isTyping}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
             placeholder={dynamicPlaceholder} 
-            className={`w-full backdrop-blur-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.06)] rounded-full py-4 pl-6 pr-14 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all placeholder:text-slate-500 ${
+            className={`w-full backdrop-blur-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.06)] rounded-full py-4 pl-6 pr-14 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all placeholder:text-slate-500 disabled:opacity-60 disabled:cursor-not-allowed ${
               theme === 'dark' 
                 ? 'bg-zinc-900/40 border-zinc-800/60 text-zinc-100' 
                 : 'bg-white/40 border-white/60 text-slate-800'
@@ -489,8 +755,9 @@ function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['
           />
           <button 
             onClick={handleSubmit}
+            disabled={isTyping || !input.trim()}
             aria-label="Send message"
-            className="absolute right-2 top-2 bottom-2 aspect-square bg-blue-500 hover:bg-blue-600 rounded-full flex items-center justify-center text-white transition-colors shadow-md cursor-pointer"
+            className="absolute right-2 top-2 bottom-2 aspect-square bg-blue-500 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed rounded-full flex items-center justify-center text-white transition-colors shadow-md cursor-pointer"
           >
             <ArrowRight className="w-5 h-5" />
           </button>
@@ -502,11 +769,11 @@ function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['
           transition={{ duration: 0.3, delay: 0.15 }}
           className="flex flex-wrap justify-center gap-3"
         >
-          <LandingPrompt icon={<User className="w-5 h-5 text-teal-600" />} label="Me" onClick={() => onQuery("Tell me about yourself.", 'me')} theme={theme} />
-          <LandingPrompt icon={<Briefcase className="w-5 h-5 text-emerald-600" />} label="Projects" onClick={() => onQuery("Show me your projects.", 'projects')} theme={theme} />
-          <LandingPrompt icon={<FileText className="w-5 h-5 text-violet-600" />} label="Experience" onClick={() => onQuery("Tell me about your work experience.", 'resume')} theme={theme} />
-          <LandingPrompt icon={<Code2 className="w-5 h-5 text-indigo-600" />} label="Skills" onClick={() => onQuery("What are your skills?", 'skills')} theme={theme} />
-          <LandingPrompt icon={<UserPlus className="w-5 h-5 text-amber-600" />} label="Contact" onClick={() => onQuery("How can I contact you?", 'general')} theme={theme} />
+          <LandingPrompt icon={<User className="w-5 h-5 text-teal-600" />} label="Me" onClick={() => onQuery("Tell me about yourself.", 'me', 'chip')} theme={theme} />
+          <LandingPrompt icon={<Briefcase className="w-5 h-5 text-emerald-600" />} label="Projects" onClick={() => onQuery("Show me your projects.", 'projects', 'chip')} theme={theme} />
+          <LandingPrompt icon={<FileText className="w-5 h-5 text-violet-600" />} label="Experience" onClick={() => onQuery("Tell me about your work experience.", 'resume', 'chip')} theme={theme} />
+          <LandingPrompt icon={<Code2 className="w-5 h-5 text-indigo-600" />} label="Skills" onClick={() => onQuery("What are your skills?", 'skills', 'chip')} theme={theme} />
+          <LandingPrompt icon={<UserPlus className="w-5 h-5 text-amber-600" />} label="Contact" onClick={() => onQuery("How can I contact you?", 'contact', 'chip')} theme={theme} />
         </motion.div>
       </motion.div>
     </>
@@ -531,22 +798,21 @@ function LandingPrompt({ icon, label, onClick, theme }: { icon: React.ReactNode,
 
 function ChatView({ 
   history, 
-  activeIndex, 
   onQuery, 
   isTyping, 
+  typingStatus,
   onSelectProject,
   theme
 }: { 
   history: ChatMessage[], 
-  activeIndex: number, 
-  setActiveIndex: any, 
-  onQuery: any, 
-  isTyping: boolean,
+  onQuery: (q: string, t?: MessageIntent, origin?: MessageOrigin) => void, 
+  isTyping: boolean, 
+  typingStatus: 'thinking' | 'waking',
   onSelectProject: (p: Project) => void,
   theme?: string
 }) {
   const [input, setInput] = useState('');
-  const activeMessage = history[activeIndex];
+  const activeMessage = history[history.length - 1];
   const dynamicPlaceholder = useTypewriterPlaceholder([
     "Ask me anything...",
     "Ask me about SolveIQ...",
@@ -558,39 +824,10 @@ function ChatView({
     "Turn on dark mode..."
   ]);
 
-  const renderChatText = (text: string) => {
-    if (!text) return null;
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const parts = text.split(urlRegex);
-    return parts.map((part, index) => {
-      if (urlRegex.test(part)) {
-        let cleanUrl = part;
-        let trailingPunctuation = "";
-        const trailingMatch = part.match(/[.,;:!?]+$/);
-        if (trailingMatch) {
-          cleanUrl = part.slice(0, -trailingMatch[0].length);
-          trailingPunctuation = trailingMatch[0];
-        }
-        return (
-          <span key={index}>
-            <a 
-              href={cleanUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="text-blue-600 hover:text-blue-700 hover:underline break-all font-semibold"
-            >
-              {cleanUrl}
-            </a>
-            {trailingPunctuation}
-          </span>
-        );
-      }
-      return part;
-    });
-  };
-
   const handleSubmit = () => {
-    onQuery(input, 'general');
+    const q = input.trim();
+    if (!q || isTyping) return;
+    onQuery(q, 'general', 'typed');
     setInput('');
   };
 
@@ -620,12 +857,19 @@ function ChatView({
               exit={{ opacity: 0, scale: 0.8 }}
               className="w-full flex justify-start mb-6"
             >
-              <div className={`flex items-center gap-1.5 px-5 py-4 shadow-sm rounded-2xl rounded-bl-sm w-fit transition-colors duration-500 ${
-                theme === 'dark' ? 'bg-zinc-900 border border-zinc-800/80' : 'bg-slate-100'
+              <div className={`flex items-center gap-2.5 px-5 py-4 shadow-sm rounded-2xl rounded-bl-sm w-fit transition-colors duration-500 ${
+                theme === 'dark' ? 'bg-zinc-900 border border-zinc-800/80 text-zinc-300' : 'bg-slate-100 text-slate-700'
               }`}>
-                <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                </div>
+                {typingStatus === 'waking' && (
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 animate-pulse ml-1">
+                    Waking up the server...
+                  </span>
+                )}
               </div>
             </motion.div>
           ) : (
@@ -648,20 +892,30 @@ function ChatView({
               )}
               {activeMessage?.type === 'skills' && (
                 <SkillsExpertise 
-                  onSelectSkill={(skill) => onQuery(`Tell me about your experience with ${skill}.`, 'skills')} 
+                  onSelectSkill={(skill) => onQuery(`Tell me about your experience with ${skill}.`, 'skills', 'skill')} 
                   theme={theme}
                 />
               )}
               {activeMessage?.type === 'contact' && <ContactCard theme={theme} />}
 
-              {activeMessage?.ai_text ? (
+              {activeMessage?.status === 'error' ? (
+                <div className="w-full flex justify-start mb-6">
+                  <div className={`px-6 py-4 rounded-2xl rounded-bl-sm shadow-sm text-[15px] max-w-[85%] leading-relaxed transition-colors duration-500 ${
+                    theme === 'dark' 
+                      ? 'bg-zinc-900 text-red-300 border border-red-900/40' 
+                      : 'bg-red-50 text-red-700 border border-red-200/60'
+                  }`}>
+                    <SafeMarkdown text={activeMessage.ai_text || ''} />
+                  </div>
+                </div>
+              ) : activeMessage?.ai_text ? (
                 <div className="w-full flex justify-start mb-6">
                   <div className={`px-6 py-4 rounded-2xl rounded-bl-sm shadow-sm text-[15px] max-w-[85%] leading-relaxed transition-colors duration-500 ${
                     theme === 'dark' 
                       ? 'bg-zinc-900 text-zinc-200 border border-zinc-800/80' 
                       : 'bg-slate-100 text-slate-800 border border-slate-200/50'
                   }`}>
-                    <StreamingText key={activeMessage.id} text={activeMessage.ai_text} renderText={renderChatText} />
+                    <StreamingText key={activeMessage.id} text={activeMessage.ai_text} />
                   </div>
                 </div>
               ) : (
@@ -689,21 +943,23 @@ function ChatView({
         className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-2xl px-4 flex flex-col items-center z-30"
       >
         <MagnifyingContainer>
-          <MagnifyingItem><ChatPrompt icon={<User className="w-3.5 h-3.5 text-teal-600" />} label="Me" onClick={() => onQuery("Tell me about yourself.", 'me')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<Briefcase className="w-3.5 h-3.5 text-emerald-600" />} label="Projects" onClick={() => onQuery("Show me your projects.", 'projects')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<FileText className="w-3.5 h-3.5 text-violet-600" />} label="Experience" onClick={() => onQuery("Tell me about your work experience.", 'resume')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<Code2 className="w-3.5 h-3.5 text-indigo-600" />} label="Skills" onClick={() => onQuery("What are your skills?", 'skills')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<UserPlus className="w-3.5 h-3.5 text-amber-600" />} label="Contact" onClick={() => onQuery("How can I contact you?", 'general')} theme={theme} /></MagnifyingItem>
+          <MagnifyingItem><ChatPrompt icon={<User className="w-3.5 h-3.5 text-teal-600" />} label="Me" onClick={() => onQuery("Tell me about yourself.", 'me', 'chip')} theme={theme} /></MagnifyingItem>
+          <MagnifyingItem><ChatPrompt icon={<Briefcase className="w-3.5 h-3.5 text-emerald-600" />} label="Projects" onClick={() => onQuery("Show me your projects.", 'projects', 'chip')} theme={theme} /></MagnifyingItem>
+          <MagnifyingItem><ChatPrompt icon={<FileText className="w-3.5 h-3.5 text-violet-600" />} label="Experience" onClick={() => onQuery("Tell me about your work experience.", 'resume', 'chip')} theme={theme} /></MagnifyingItem>
+          <MagnifyingItem><ChatPrompt icon={<Code2 className="w-3.5 h-3.5 text-indigo-600" />} label="Skills" onClick={() => onQuery("What are your skills?", 'skills', 'chip')} theme={theme} /></MagnifyingItem>
+          <MagnifyingItem><ChatPrompt icon={<UserPlus className="w-3.5 h-3.5 text-amber-600" />} label="Contact" onClick={() => onQuery("How can I contact you?", 'contact', 'chip')} theme={theme} /></MagnifyingItem>
         </MagnifyingContainer>
 
         <div className="w-full relative px-2">
           <input 
             type="text" 
             value={input}
+            maxLength={500}
+            disabled={isTyping}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
             placeholder={dynamicPlaceholder} 
-            className={`w-full shadow-[0_8px_32px_rgba(0,0,0,0.06)] border rounded-full py-4 pl-6 pr-14 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50 transition-all placeholder-zinc-400 ${
+            className={`w-full shadow-[0_8px_32px_rgba(0,0,0,0.06)] border rounded-full py-4 pl-6 pr-14 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50 transition-all placeholder-zinc-400 disabled:opacity-60 disabled:cursor-not-allowed ${
               theme === 'dark' 
                 ? 'bg-zinc-900/60 border-zinc-800/80 text-zinc-100' 
                 : 'bg-white border-slate-200/60 text-slate-800'
@@ -711,7 +967,9 @@ function ChatView({
           />
           <button 
             onClick={handleSubmit}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-blue-600 hover:bg-blue-700 text-white rounded-full flex items-center justify-center transition-all shadow-md shadow-blue-500/20 cursor-pointer"
+            disabled={isTyping || !input.trim()}
+            aria-label="Send message"
+            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full flex items-center justify-center transition-all shadow-md shadow-blue-500/20 cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -772,7 +1030,7 @@ function MagnifyingItem({ children, mouseX }: { children: React.ReactNode, mouse
   return (
     <motion.div 
       ref={ref} 
-      style={{ scale, marginLeft: margin, marginRight: margin, zIndex: zIndex as any }} 
+      style={{ scale, marginLeft: margin, marginRight: margin, zIndex }} 
       className="origin-bottom h-full relative"
     >
       {children}
