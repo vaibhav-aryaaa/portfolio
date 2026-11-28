@@ -64,7 +64,8 @@ function ProfileImage({ className = "" }: { className?: string }) {
         <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 animate-pulse">
           <img 
             src="/assets/memoji/landing.png" 
-            alt="Loading..." 
+            alt="" 
+            aria-hidden="true"
             width={120}
             height={120}
             decoding="async"
