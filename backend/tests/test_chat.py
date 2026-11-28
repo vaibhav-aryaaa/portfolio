@@ -217,14 +217,44 @@ def test_invalid_role_in_history_returns_422():
     response = client.post("/api/chat", json=payload)
     assert response.status_code == 422
 
-def test_history_item_too_long_returns_422():
-    """Follow-up 4: History item content of 2001 chars returns 422."""
-    payload = {
-        "query": "Hello",
-        "history": [{"role": "user", "content": "x" * 2001}]
-    }
-    response = client.post("/api/chat", json=payload)
-    assert response.status_code == 422
+def test_history_item_over_2000_chars_is_truncated_to_2000():
+    """Verify history item content over 2000 chars returns 200 and truncates to exactly 2000 chars."""
+    with patch("main.client") as mock_groq:
+        mock_choice = MagicMock()
+        mock_choice.finish_reason = "stop"
+        mock_choice.message.content = '{"intent": "general", "ai_text": "Truncated content check"}'
+        mock_groq.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+
+        payload = {
+            "query": "Hello",
+            "history": [{"role": "user", "content": "x" * 2001}]
+        }
+        response = client.post("/api/chat", json=payload)
+        assert response.status_code == 200
+        call_messages = mock_groq.chat.completions.create.call_args[1]["messages"]
+        # messages: [system_prompt, user_history_item, current_query]
+        sent_history_item = call_messages[1]["content"]
+        assert len(sent_history_item) == 2000
+        assert sent_history_item == "x" * 2000
+
+def test_history_long_assistant_message_5000_chars_truncated_to_2000():
+    """Verify a 5000-char assistant message from a long previous answer returns 200 and truncates to 2000 chars."""
+    with patch("main.client") as mock_groq:
+        mock_choice = MagicMock()
+        mock_choice.finish_reason = "stop"
+        mock_choice.message.content = '{"intent": "general", "ai_text": "5000 char check"}'
+        mock_groq.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+
+        payload = {
+            "query": "What next?",
+            "history": [{"role": "assistant", "content": "a" * 5000}]
+        }
+        response = client.post("/api/chat", json=payload)
+        assert response.status_code == 200
+        call_messages = mock_groq.chat.completions.create.call_args[1]["messages"]
+        sent_assistant_item = call_messages[1]["content"]
+        assert len(sent_assistant_item) == 2000
+        assert sent_assistant_item == "a" * 2000
 
 def test_history_capped_to_10_items():
     with patch("main.client") as mock_groq:
