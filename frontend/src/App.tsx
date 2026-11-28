@@ -425,8 +425,8 @@ function LandingView({ onQuery, theme }: { onQuery: (q: string, t: ChatMessage['
     
     if (hasFinePointer && !prefersReducedMotion) {
       if ('requestIdleCallback' in window) {
-        const handle = (window as any).requestIdleCallback(() => setLoadCursor(true), { timeout: 2000 });
-        return () => (window as any).cancelIdleCallback(handle);
+        const handle = window.requestIdleCallback(() => setLoadCursor(true), { timeout: 2000 });
+        return () => window.cancelIdleCallback(handle);
       } else {
         const timer = setTimeout(() => setLoadCursor(true), 800);
         return () => clearTimeout(timer);
