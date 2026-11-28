@@ -11,8 +11,7 @@
       (function() {
         try {
           var saved = localStorage.getItem('theme');
-          var isDark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (isDark) {
+          if (saved === 'dark') {
             document.documentElement.classList.add('dark');
           } else {
             document.documentElement.classList.remove('dark');
@@ -79,6 +78,7 @@
         line-height: 2rem;
         margin: 0 0 0.75rem 0;
         color: #334155;
+        color: oklch(37.2% 0.044 257.287);
       }
       .critical-hero-title {
         font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
@@ -88,6 +88,7 @@
         letter-spacing: -0.025em;
         margin: 0;
         color: #0f172a;
+        color: oklch(20.8% 0.042 265.755);
       }
       @media (min-width: 640px) {
         .critical-hero-sub { font-size: 1.875rem; line-height: 2.25rem; }
@@ -97,8 +98,14 @@
         .critical-hero { margin-top: 8rem; }
         .critical-hero-title { font-size: 6rem; }
       }
-      .dark .critical-hero-sub { color: #d4d4d8; }
-      .dark .critical-hero-title { color: #f4f4f5; }
+      .dark .critical-hero-sub {
+        color: #d4d4d8;
+        color: oklch(87.1% 0.006 286.286);
+      }
+      .dark .critical-hero-title {
+        color: #f4f4f5;
+        color: oklch(96.7% 0.001 286.375);
+      }
     </style>
 
     <!-- Google Analytics (deferred until after load + idle / first interaction) -->

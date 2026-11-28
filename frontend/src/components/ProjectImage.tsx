@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export interface ProjectImageProps {
   src: string;
@@ -8,20 +8,18 @@ export interface ProjectImageProps {
 }
 
 export function ProjectImage({ src, fallbackSrc, alt, className = "" }: ProjectImageProps) {
-  const [imgSrc, setImgSrc] = useState(src);
-  
-  React.useEffect(() => {
-    setImgSrc(src);
-  }, [src]);
-  
+  const [errorSrc, setErrorSrc] = useState<string | null>(null);
+
+  const currentSrc = errorSrc === src && fallbackSrc ? fallbackSrc : src;
+
   return (
     <img 
-      src={imgSrc} 
+      src={currentSrc} 
       alt={alt} 
       className={className}
       onError={() => {
-        if (fallbackSrc && imgSrc !== fallbackSrc) {
-          setImgSrc(fallbackSrc);
+        if (fallbackSrc && errorSrc !== src) {
+          setErrorSrc(src);
         }
       }}
       loading="lazy"
