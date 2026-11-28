@@ -39,25 +39,55 @@ function MemojiAvatar({ type, className = "" }: { type: 'landing' | 'chat'; clas
 }
 
 function ProfileImage({ className = "" }: { className?: string }) {
+  const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   
   if (hasError) {
     return (
-      <img 
-        src="https://ui-avatars.com/api/?name=Vaibhav+Arya&size=256&background=f1f5f9&color=334155" 
-        alt="Vaibhav" 
-        className={className} 
-      />
+      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900">
+        <img 
+          src="/assets/memoji/landing.png" 
+          alt="Vaibhav Arya" 
+          width={224}
+          height={224}
+          decoding="async"
+          className="w-2/3 h-2/3 object-contain" 
+        />
+      </div>
     );
   }
   
   return (
-    <img 
-      src="/assets/me/profile.jpg" 
-      alt="Vaibhav" 
-      className={className}
-      onError={() => setHasError(true)}
-    />
+    <div className="relative w-full h-full overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 flex items-center justify-center">
+      {/* Neutral placeholder until loaded */}
+      {!isLoaded && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 animate-pulse">
+          <img 
+            src="/assets/memoji/landing.png" 
+            alt="" 
+            aria-hidden="true"
+            width={120}
+            height={120}
+            decoding="async"
+            className="w-1/2 h-1/2 object-contain opacity-40" 
+          />
+        </div>
+      )}
+      <picture className="w-full h-full">
+        <source type="image/webp" srcSet="/assets/me/profile.webp" />
+        <img 
+          src="/assets/me/profile.jpg" 
+          alt="Vaibhav Arya" 
+          width={224}
+          height={224}
+          decoding="async"
+          fetchPriority="high"
+          className={`${className} transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+          onLoad={() => setIsLoaded(true)}
+          onError={() => setHasError(true)}
+        />
+      </picture>
+    </div>
   );
 }
 
