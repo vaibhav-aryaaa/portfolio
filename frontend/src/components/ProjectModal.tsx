@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { X, ChevronRight } from 'lucide-react';
 import type { Project } from '../data/projects';
 import { ProjectImage } from './ProjectImage';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 export interface ProjectModalProps {
   project: Project;
@@ -11,38 +12,19 @@ export interface ProjectModalProps {
 }
 
 export function ProjectModal({ project, onClose, theme }: ProjectModalProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Focus management and escape key listener
-  useEffect(() => {
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [onClose]);
-
-  // Lock body scroll while modal is open
-  useEffect(() => {
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = originalOverflow;
-    };
-  }, []);
+  useModalA11y({
+    isOpen: true,
+    onClose,
+    containerRef,
+    initialFocusRef: closeButtonRef,
+  });
 
   return (
     <div 
+      ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"

@@ -94,16 +94,16 @@ export default function ExperienceTimeline() {
               <span className="text-slate-500 dark:text-slate-400 font-medium text-[14px] md:text-[15px] tracking-wide mb-1">
                 {exp.company}
               </span>
-              <h3 className="text-slate-850 dark:text-slate-100 font-bold text-lg md:text-xl leading-snug tracking-tight">
+              <h3 className="text-slate-800 dark:text-slate-100 font-bold text-lg md:text-xl leading-snug tracking-tight">
                 {exp.role}
               </h3>
             </div>
 
             {/* Bullets List */}
             {exp.bullets && exp.bullets.length > 0 && (
-              <ul className="list-disc pl-5 text-slate-650 dark:text-slate-300 text-sm md:text-[14px] space-y-2 mb-6 text-left relative z-10 leading-relaxed font-normal">
+              <ul className="list-disc pl-5 text-slate-600 dark:text-slate-300 text-sm md:text-[14px] space-y-2 mb-6 text-left relative z-10 leading-relaxed font-normal">
                 {exp.bullets.map((bullet, idx) => (
-                  <li key={idx} className="marker:text-slate-400 dark:marker:text-slate-600 text-slate-655 dark:text-slate-300">
+                  <li key={idx} className="marker:text-slate-400 dark:marker:text-slate-600 text-slate-600 dark:text-slate-300">
                     {bullet}
                   </li>
                 ))}

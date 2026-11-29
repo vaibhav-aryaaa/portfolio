@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useMotionValue, useTransform, useSpring, type 
 import type { Project } from './data/projects';
 import { skillsData } from './data/skills';
 import { AnimatedPlaceholderInput } from './components/AnimatedPlaceholderInput';
+import { useModalA11y } from './hooks/useModalA11y';
 
 const FluidCursor = lazy(() => import('./components/FluidCursor'));
 const ExperienceTimeline = lazy(() => import('./components/ExperienceTimeline'));
@@ -110,11 +111,16 @@ function ProfileImage({ className = "" }: { className?: string }) {
   );
 }
 
+function isSafeUrl(url: string): boolean {
+  const trimmed = url.trim().toLowerCase();
+  return trimmed.startsWith('https://') || trimmed.startsWith('http://') || trimmed.startsWith('mailto:');
+}
+
 function parseInlineTokens(text: string): React.ReactNode[] {
   if (!text) return [];
 
-  // Match URLs, inline code, or bold (supporting unclosed ** during streaming)
-  const regex = /(https?:\/\/[^\s]+|`[^`]+`|\*\*[^*]+(?:\*\*|$))/g;
+  // Match markdown links [text](url), bold text **...**, bare URLs http(s)://..., or inline code `...`
+  const regex = /(\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*\*[^*]+(?:\*\*|$)|https?:\/\/[^\s]+|`[^`]+`)/g;
   const nodes: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -124,7 +130,86 @@ function parseInlineTokens(text: string): React.ReactNode[] {
       nodes.push(text.slice(lastIndex, match.index));
     }
     const token = match[0];
-    if (token.startsWith('http://') || token.startsWith('https://')) {
+
+    // 1. Markdown link [text](url)
+    if (token.startsWith('[') && match[2] && match[3]) {
+      const linkText = match[2];
+      const linkUrl = match[3];
+      if (isSafeUrl(linkUrl)) {
+        const isMailto = linkUrl.trim().toLowerCase().startsWith('mailto:');
+        nodes.push(
+          <a
+            key={`md-link-${match.index}`}
+            href={linkUrl.trim()}
+            target={isMailto ? undefined : "_blank"}
+            rel={isMailto ? undefined : "noopener noreferrer"}
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline break-all font-semibold"
+          >
+            {linkText}
+          </a>
+        );
+      } else {
+        // Disallow unsafe schemes (e.g. javascript:) by falling back to safe plain text
+        nodes.push(token);
+      }
+    }
+    // 2. Bold text **...** (which might wrap a URL or markdown link)
+    else if (token.startsWith('**')) {
+      const content = token.endsWith('**') && token.length >= 4 
+        ? token.slice(2, -2) 
+        : token.slice(2);
+
+      // Check if bold wraps a bare URL: **https://...**
+      if (content.startsWith('http://') || content.startsWith('https://')) {
+        let cleanUrl = content;
+        let trailing = '';
+        const trailingMatch = content.match(/[.,;:!?)]+$/);
+        if (trailingMatch) {
+          cleanUrl = content.slice(0, -trailingMatch[0].length);
+          trailing = trailingMatch[0];
+        }
+        nodes.push(
+          <strong key={`bold-${match.index}`} className="font-semibold text-slate-900 dark:text-white">
+            <a
+              href={cleanUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline break-all"
+            >
+              {cleanUrl}
+            </a>
+            {trailing}
+          </strong>
+        );
+      }
+      // Check if bold wraps a markdown link: **[text](url)**
+      else {
+        const innerMdLink = content.match(/^\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)$/);
+        if (innerMdLink && isSafeUrl(innerMdLink[2])) {
+          const isMailto = innerMdLink[2].trim().toLowerCase().startsWith('mailto:');
+          nodes.push(
+            <strong key={`bold-${match.index}`} className="font-semibold text-slate-900 dark:text-white">
+              <a
+                href={innerMdLink[2].trim()}
+                target={isMailto ? undefined : "_blank"}
+                rel={isMailto ? undefined : "noopener noreferrer"}
+                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline break-all"
+              >
+                {innerMdLink[1]}
+              </a>
+            </strong>
+          );
+        } else {
+          nodes.push(
+            <strong key={`bold-${match.index}`} className="font-semibold text-slate-900 dark:text-white">
+              {content}
+            </strong>
+          );
+        }
+      }
+    }
+    // 3. Bare URL
+    else if (token.startsWith('http://') || token.startsWith('https://')) {
       let cleanUrl = token;
       let trailing = '';
       const trailingMatch = token.match(/[.,;:!?)]+$/);
@@ -145,7 +230,9 @@ function parseInlineTokens(text: string): React.ReactNode[] {
           {trailing}
         </React.Fragment>
       );
-    } else if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
+    }
+    // 4. Inline code
+    else if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
       nodes.push(
         <code 
           key={`code-${match.index}`}
@@ -153,15 +240,6 @@ function parseInlineTokens(text: string): React.ReactNode[] {
         >
           {token.slice(1, -1)}
         </code>
-      );
-    } else if (token.startsWith('**')) {
-      const content = token.endsWith('**') && token.length >= 4 
-        ? token.slice(2, -2) 
-        : token.slice(2);
-      nodes.push(
-        <strong key={`bold-${match.index}`} className="font-semibold text-slate-900 dark:text-white">
-          {content}
-        </strong>
       );
     } else {
       nodes.push(token);
@@ -231,15 +309,20 @@ function StreamingText({ text }: StreamingTextProps) {
     window.matchMedia && 
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const [prevText, setPrevText] = useState(text);
   const [displayedLength, setDisplayedLength] = useState<number>(() => {
     return prefersReducedMotion ? text.length : 0;
   });
+
+  if (text !== prevText) {
+    setPrevText(text);
+    setDisplayedLength(prefersReducedMotion ? text.length : 0);
+  }
 
   const isComplete = displayedLength >= text.length;
 
   useEffect(() => {
     if (prefersReducedMotion) return;
-    if (displayedLength >= text.length) return;
 
     // Fast streaming capped at ~1.5 - 2.0s duration for any answer length
     const intervalTime = 25;
@@ -258,7 +341,7 @@ function StreamingText({ text }: StreamingTextProps) {
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [text, prefersReducedMotion, displayedLength]);
+  }, [text, prefersReducedMotion]);
 
   const handleFinish = () => {
     if (!isComplete) {
@@ -279,6 +362,31 @@ function StreamingText({ text }: StreamingTextProps) {
   );
 }
 
+function parseThemeCommand(query: string): 'dark' | 'light' | null {
+  const q = query.trim();
+
+  // "turn off dark mode" -> light; "turn off light mode" -> dark
+  const turnOffMatch = q.match(/^(?:please\s+)?(?:can\s+you\s+)?(?:turn\s+off|disable)\s+(?:the\s+)?(dark|light)(?:\s+mode)?(?:\s+please)?[.!?]?$/i);
+  if (turnOffMatch) {
+    const mentioned = turnOffMatch[1].toLowerCase();
+    return mentioned === 'dark' ? 'light' : 'dark';
+  }
+
+  // "turn on dark mode", "switch to dark mode", "enable dark mode", etc.
+  const turnOnMatch = q.match(/^(?:please\s+)?(?:can\s+you\s+)?(?:turn\s+on|enable|switch\s+to|go|use|activate)\s+(?:the\s+)?(dark|light)(?:\s+mode)?(?:\s+please)?[.!?]?$/i);
+  if (turnOnMatch) {
+    return turnOnMatch[1].toLowerCase() as 'dark' | 'light';
+  }
+
+  // Bare "dark mode", "light mode", "dark mode please", "light mode please"
+  const bareMatch = q.match(/^(?:please\s+)?(dark|light)\s+mode(?:\s+please)?[.!?]?$/i);
+  if (bareMatch) {
+    return bareMatch[1].toLowerCase() as 'dark' | 'light';
+  }
+
+  return null;
+}
+
 export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewState, setViewState] = useState<ViewState>('landing');
@@ -296,12 +404,20 @@ export default function App() {
   }, []);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('theme');
-    return (saved === 'dark' || saved === 'light') ? saved : 'light';
+    try {
+      const saved = localStorage.getItem('theme');
+      return (saved === 'dark' || saved === 'light') ? saved : 'light';
+    } catch {
+      return 'light';
+    }
   });
 
   useEffect(() => {
-    localStorage.setItem('theme', theme);
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      // Ignore storage write errors (e.g. private mode quota)
+    }
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
       document.body.classList.add('dark');
@@ -330,10 +446,9 @@ export default function App() {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    // Strict theme command detection (F6)
-    const themeMatch = q.match(/^(?:please\s+)?(?:can\s+you\s+)?(?:turn\s+on|enable|switch\s+to|go|use|activate)\s+(?:the\s+)?(dark|light)(?:\s+mode)?[.!]?$/i);
-    if (themeMatch) {
-      const targetTheme = themeMatch[1].toLowerCase() as 'dark' | 'light';
+    // Strict theme command detection
+    const targetTheme = parseThemeCommand(q);
+    if (targetTheme) {
       setTheme(targetTheme);
       
       const themeMsg: ChatMessage = {
@@ -605,7 +720,7 @@ export default function App() {
             className={`p-2.5 rounded-full transition-colors border border-transparent backdrop-blur-xl cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
               theme === 'dark' 
                 ? 'hover:bg-white/5 hover:border-zinc-800 text-amber-400' 
-                : 'hover:bg-black/5 hover:border-slate-200 text-slate-655'
+                : 'hover:bg-black/5 hover:border-slate-200 text-slate-600'
             }`}
           >
             {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
@@ -781,7 +896,7 @@ function LandingPrompt({ icon, label, onClick, theme }: { icon: React.ReactNode,
       onClick={onClick}
       className={`flex items-center gap-2 backdrop-blur-xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] px-6 py-3 rounded-2xl hover:scale-105 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] transition-all text-sm font-medium cursor-pointer ${
         theme === 'dark' 
-          ? 'bg-zinc-900/30 border-zinc-800/50 hover:bg-zinc-800/50 text-zinc-350' 
+          ? 'bg-zinc-900/30 border-zinc-800/50 hover:bg-zinc-800/50 text-zinc-400' 
           : 'bg-white/30 border-white/50 hover:bg-white/60 text-slate-700'
       }`}
     >
@@ -1012,44 +1127,21 @@ function MagnifyingItem({ children, mouseX }: { children: React.ReactNode, mouse
 }
 
 function InfoModal({ isOpen, onClose, onContactClick, theme }: { isOpen: boolean, onClose: () => void, onContactClick: () => void, theme?: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Focus management and escape key listener
-  useEffect(() => {
-    if (!isOpen) return;
-
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [isOpen, onClose]);
-
-  // Lock body scroll while modal is open
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [isOpen]);
+  useModalA11y({
+    isOpen,
+    onClose,
+    containerRef,
+    initialFocusRef: closeButtonRef,
+  });
 
   return (
     <AnimatePresence>
       {isOpen && (
         <div 
+          ref={containerRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="info-modal-title"
@@ -1136,7 +1228,7 @@ function MeProfile({ theme }: { theme?: string }) {
       {/* Details */}
       <div className="flex-1 flex flex-col text-left">
         <h1 className={`text-4xl font-bold mb-2 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>Vaibhav Arya</h1>
-        <p className={`mb-4 font-medium transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-505'}`}>AI Engineer <span className="mx-2">•</span> India</p>
+        <p className={`mb-4 font-medium transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-500'}`}>AI Engineer <span className="mx-2">•</span> India</p>
         
         <p className={`leading-relaxed mb-6 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-300' : 'text-slate-700'}`}>
           Hey 👋<br/>
