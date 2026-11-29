@@ -19,4 +19,14 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // Scoped override for ported WebGL fluid simulation shader code
+  // Preserves existing shader math and behavior without blanket disable
+  {
+    files: ['src/hooks/use-FluidCursor.ts'],
+    rules: {
+      '@typescript-eslint/ban-ts-comment': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+    },
+  },
 ])

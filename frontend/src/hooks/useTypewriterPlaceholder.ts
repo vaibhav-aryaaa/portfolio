@@ -4,12 +4,12 @@ export function useTypewriterPlaceholder(
   strings: string[],
   typingSpeed: number = 60,
   deletingSpeed: number = 30,
-  delayBetween: number = 2500 // 2.5 seconds hold time
+  delayBetween: number = 2500,
+  isPaused: boolean = false
 ) {
   const [text, setText] = useState('');
   const [index, setIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [showCursor, setShowCursor] = useState(true);
 
   // Store strings in a ref so changes to the array reference don't reset the typing timer
   const stringsRef = useRef(strings);
@@ -18,6 +18,8 @@ export function useTypewriterPlaceholder(
   }, [strings]);
 
   useEffect(() => {
+    if (isPaused) return;
+
     let timer: ReturnType<typeof setTimeout>;
     const currentStrings = stringsRef.current;
     if (currentStrings.length === 0) return;
@@ -38,9 +40,11 @@ export function useTypewriterPlaceholder(
       }
     } else {
       if (text === '') {
-        // Fully deleted: switch to the next text in list
-        setIsDeleting(false);
-        setIndex((prev) => (prev + 1) % currentStrings.length);
+        // Fully deleted: switch to next string after slight pause
+        timer = setTimeout(() => {
+          setIsDeleting(false);
+          setIndex((prev) => (prev + 1) % currentStrings.length);
+        }, 300);
       } else {
         // Deleting characters
         timer = setTimeout(() => {
@@ -50,15 +54,7 @@ export function useTypewriterPlaceholder(
     }
 
     return () => clearTimeout(timer);
-  }, [text, isDeleting, index, typingSpeed, deletingSpeed, delayBetween]);
+  }, [text, isDeleting, index, typingSpeed, deletingSpeed, delayBetween, isPaused]);
 
-  // Blinking animation for the cursor
-  useEffect(() => {
-    const cursorInterval = setInterval(() => {
-      setShowCursor((prev) => !prev);
-    }, 550);
-    return () => clearInterval(cursorInterval);
-  }, []);
-
-  return text + (showCursor ? '|' : ' ');
+  return text;
 }
