@@ -129,7 +129,7 @@ export default function ExperienceTimeline() {
               </div>
 
               {/* Month Labels */}
-              <div className="w-full flex justify-between text-[11px] md:text-xs font-semibold text-slate-400 dark:text-zinc-500 tracking-wider">
+              <div className="w-full flex justify-between text-[11px] md:text-xs font-semibold text-slate-600 dark:text-zinc-400 tracking-wider">
                 <span>{exp.startMonth}</span>
                 <span>{exp.endMonth}</span>
               </div>

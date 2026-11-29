@@ -3,7 +3,7 @@ import { ArrowRight, Info, Briefcase, Code2, UserPlus, User, FileText, X, Sun, M
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring, type MotionValue } from 'framer-motion';
 import type { Project } from './data/projects';
 import { skillsData } from './data/skills';
-import { useTypewriterPlaceholder } from './hooks/useTypewriterPlaceholder';
+import { AnimatedPlaceholderInput } from './components/AnimatedPlaceholderInput';
 
 const FluidCursor = lazy(() => import('./components/FluidCursor'));
 const ExperienceTimeline = lazy(() => import('./components/ExperienceTimeline'));
@@ -589,7 +589,8 @@ export default function App() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }}
-                className="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-4xl md:text-5xl cursor-pointer bg-transparent border-0 outline-none select-none"
+                aria-label="Return to home landing view"
+                className="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-4xl md:text-5xl cursor-pointer bg-transparent border-0 outline-none select-none rounded-full focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <MemojiAvatar type="chat" className="w-full h-full" />
               </motion.button>
@@ -600,7 +601,8 @@ export default function App() {
         <div className="flex-1 flex justify-end items-center gap-2.5 pointer-events-auto">
           <button 
             onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
-            className={`p-2.5 rounded-full transition-colors border border-transparent backdrop-blur-xl cursor-pointer ${
+            aria-label={theme === 'light' ? "Switch to dark mode" : "Switch to light mode"}
+            className={`p-2.5 rounded-full transition-colors border border-transparent backdrop-blur-xl cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
               theme === 'dark' 
                 ? 'hover:bg-white/5 hover:border-zinc-800 text-amber-400' 
                 : 'hover:bg-black/5 hover:border-slate-200 text-slate-655'
@@ -610,7 +612,8 @@ export default function App() {
           </button>
           <button 
             onClick={() => setIsModalOpen(true)}
-            className={`p-2.5 rounded-full transition-colors border border-transparent backdrop-blur-xl cursor-pointer ${
+            aria-label="About this portfolio"
+            className={`p-2.5 rounded-full transition-colors border border-transparent backdrop-blur-xl cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
               theme === 'dark' 
                 ? 'hover:bg-white/5 hover:border-zinc-800 text-zinc-400' 
                 : 'hover:bg-black/5 hover:border-slate-200 text-slate-600'
@@ -649,9 +652,11 @@ export default function App() {
         theme={theme} 
       />
       <Suspense fallback={null}>
-        {selectedProject && (
-          <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} theme={theme} />
-        )}
+        <AnimatePresence>
+          {selectedProject && (
+            <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} theme={theme} />
+          )}
+        </AnimatePresence>
       </Suspense>
     </div>
   );
@@ -668,16 +673,6 @@ function LandingView({
 }) {
   const [input, setInput] = useState('');
   const [loadCursor, setLoadCursor] = useState(false);
-  const dynamicPlaceholder = useTypewriterPlaceholder([
-    "Ask me anything...",
-    "Ask me about SolveIQ...",
-    "What is Vaibhav's tech stack?",
-    "Tell me about your experience at Kavyalok...",
-    "Show me your projects...",
-    "How can I contact you?",
-    "What are your skills?",
-    "Turn on dark mode..."
-  ]);
 
   useEffect(() => {
     // Only load FluidCursor if device has fine pointer (not touch) and doesn't prefer reduced motion
@@ -739,14 +734,14 @@ function LandingView({
           transition={{ duration: 0.3, delay: 0.1 }}
           className="w-full relative max-w-xl mb-10"
         >
-          <input 
-            type="text" 
+          <AnimatedPlaceholderInput 
+            id="landing-search-input"
             value={input}
             maxLength={500}
             disabled={isTyping}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-            placeholder={dynamicPlaceholder} 
+            ariaLabel="Ask Vaibhav a question or enter a command"
             className={`w-full backdrop-blur-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.06)] rounded-full py-4 pl-6 pr-14 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all placeholder:text-slate-500 disabled:opacity-60 disabled:cursor-not-allowed ${
               theme === 'dark' 
                 ? 'bg-zinc-900/40 border-zinc-800/60 text-zinc-100' 
@@ -813,16 +808,6 @@ function ChatView({
 }) {
   const [input, setInput] = useState('');
   const activeMessage = history[history.length - 1];
-  const dynamicPlaceholder = useTypewriterPlaceholder([
-    "Ask me anything...",
-    "Ask me about SolveIQ...",
-    "What is Vaibhav's tech stack?",
-    "Tell me about your experience at Kavyalok...",
-    "Show me your projects...",
-    "How can I contact you?",
-    "What are your skills?",
-    "Turn on dark mode..."
-  ]);
 
   const handleSubmit = () => {
     const q = input.trim();
@@ -837,7 +822,10 @@ function ChatView({
       animate={{ opacity: 1 }}
       className="w-full flex-1 flex flex-col items-center pt-32 pb-6 px-4 relative"
     >
-      <div className="w-full max-w-4xl flex-1 flex flex-col relative z-10 pb-40">
+      <div 
+        aria-live="polite"
+        className="w-full max-w-4xl flex-1 flex flex-col relative z-10 pb-40"
+      >
         
         <motion.div 
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
@@ -890,7 +878,7 @@ function ChatView({
                   <ExperienceTimeline />
                 </Suspense>
               )}
-              {activeMessage?.type === 'skills' && (
+              {activeMessage?.type === 'skills' && activeMessage?.origin !== 'skill' && (
                 <SkillsExpertise 
                   onSelectSkill={(skill) => onQuery(`Tell me about your experience with ${skill}.`, 'skills', 'skill')} 
                   theme={theme}
@@ -918,22 +906,7 @@ function ChatView({
                     <StreamingText key={activeMessage.id} text={activeMessage.ai_text} />
                   </div>
                 </div>
-              ) : (
-                activeMessage?.type !== 'me' && activeMessage?.type !== 'projects' && activeMessage?.type !== 'resume' && activeMessage?.type !== 'skills' && activeMessage?.type !== 'contact' && (
-                  <div className="w-full flex flex-col items-center">
-                    <div className="w-full text-left mb-6">
-                      <h2 className={`text-3xl font-bold tracking-tight transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-855'}`}>{activeMessage?.title}</h2>
-                    </div>
-                    
-                    <div className={`w-full h-[22rem] rounded-[2rem] border flex flex-col items-center justify-center shadow-sm mb-8 transition-colors duration-500 ${
-                      theme === 'dark' ? 'bg-zinc-900/40 border-zinc-800 text-zinc-400' : 'bg-slate-50/50 border-slate-200 text-slate-505'
-                    }`}>
-                       <Code2 className="w-8 h-8 mb-2 opacity-50" />
-                       <span>[ Dynamic &lt;{activeMessage?.type} /&gt; renders here ]</span>
-                    </div>
-                  </div>
-                )
-              )}
+              ) : null}
             </motion.div>
           )}
         </AnimatePresence>
@@ -951,14 +924,14 @@ function ChatView({
         </MagnifyingContainer>
 
         <div className="w-full relative px-2">
-          <input 
-            type="text" 
+          <AnimatedPlaceholderInput 
+            id="chat-search-input"
             value={input}
             maxLength={500}
             disabled={isTyping}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-            placeholder={dynamicPlaceholder} 
+            ariaLabel="Ask Vaibhav a question or enter a command"
             className={`w-full shadow-[0_8px_32px_rgba(0,0,0,0.06)] border rounded-full py-4 pl-6 pr-14 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50 transition-all placeholder-zinc-400 disabled:opacity-60 disabled:cursor-not-allowed ${
               theme === 'dark' 
                 ? 'bg-zinc-900/60 border-zinc-800/80 text-zinc-100' 
@@ -1039,10 +1012,49 @@ function MagnifyingItem({ children, mouseX }: { children: React.ReactNode, mouse
 }
 
 function InfoModal({ isOpen, onClose, onContactClick, theme }: { isOpen: boolean, onClose: () => void, onContactClick: () => void, theme?: string }) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  // Focus management and escape key listener
+  useEffect(() => {
+    if (!isOpen) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus();
+    };
+  }, [isOpen, onClose]);
+
+  // Lock body scroll while modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen]);
+
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+        <div 
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="info-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center px-4"
+        >
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -1055,15 +1067,17 @@ function InfoModal({ isOpen, onClose, onContactClick, theme }: { isOpen: boolean
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.5 }}
-            className={`relative w-full max-w-2xl rounded-[2rem] shadow-2xl p-8 md:p-12 overflow-hidden transition-colors duration-500 ${
+            className={`relative w-full max-w-2xl rounded-[2rem] shadow-2xl p-8 md:p-12 overflow-hidden transition-colors duration-500 focus-visible:outline-none ${
               theme === 'dark' ? 'bg-zinc-950 text-zinc-100 border border-zinc-800/80' : 'bg-white text-slate-800'
             }`}
           >
             <div className="flex justify-between items-center mb-8">
-              <h2 className={`text-3xl font-bold tracking-tight transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-50' : 'text-slate-900'}`}>Welcome to AI Portfolio</h2>
+              <h2 id="info-modal-title" className={`text-3xl font-bold tracking-tight transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-50' : 'text-slate-900'}`}>Welcome to AI Portfolio</h2>
               <button 
+                ref={closeButtonRef}
                 onClick={onClose}
-                className={`p-2 rounded-full transition-colors cursor-pointer ${
+                aria-label="Close information modal"
+                className={`p-2 rounded-full transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                   theme === 'dark' ? 'bg-white text-black hover:bg-zinc-200' : 'bg-black text-white hover:bg-zinc-800'
                 }`}
               >
@@ -1071,7 +1085,7 @@ function InfoModal({ isOpen, onClose, onContactClick, theme }: { isOpen: boolean
               </button>
             </div>
             
-            <div className={`space-y-6 text-lg leading-relaxed transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-350' : 'text-slate-600'}`}>
+            <div className={`space-y-6 text-lg leading-relaxed transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-300' : 'text-slate-600'}`}>
               <div>
                 <h3 className={`text-xl font-bold mb-2 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>What's this?</h3>
                 <p>
@@ -1092,14 +1106,14 @@ function InfoModal({ isOpen, onClose, onContactClick, theme }: { isOpen: boolean
             <div className="mt-10 flex flex-col items-center">
               <button 
                 onClick={onClose}
-                className={`px-8 py-3.5 rounded-full font-medium hover:scale-105 transition-all mb-6 shadow-md cursor-pointer ${
+                className={`px-8 py-3.5 rounded-full font-medium hover:scale-105 transition-all mb-6 shadow-md cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                   theme === 'dark' ? 'bg-white text-black hover:bg-zinc-200' : 'bg-black text-white hover:bg-zinc-800'
                 }`}
               >
                 Start Chatting
               </button>
               <p className="text-sm text-slate-500">
-                If you love it, please share it! Feedback is always welcome. <button onClick={onContactClick} className="text-blue-500 hover:underline cursor-pointer border-0 bg-transparent p-0 font-medium inline">Contact me.</button>
+                If you love it, please share it! Feedback is always welcome. <button onClick={onContactClick} className="text-blue-500 hover:underline cursor-pointer border-0 bg-transparent p-0 font-medium inline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500">Contact me.</button>
               </p>
             </div>
           </motion.div>
