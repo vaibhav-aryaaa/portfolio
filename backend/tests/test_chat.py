@@ -363,3 +363,14 @@ def test_restore_contractions_does_not_corrupt_regular_words():
     sample = "The simple animation implemented significant improvement in Cantonese cantata decanter and dome."
     restored = restore_contractions(sample)
     assert restored == sample
+
+# -------------------------------------------------------------
+# K2: Knowledge Base & System Prompt Grounding Tests
+# -------------------------------------------------------------
+def test_system_prompt_loads_kb_and_omits_stale_examples():
+    assert len(main.KB_CONTENT) > 0
+    assert "Vaibhav Arya" in main.SYSTEM_PROMPT
+    assert "journey into AI" not in main.SYSTEM_PROMPT
+    assert "philosophy on building intelligent systems" not in main.SYSTEM_PROMPT
+    assert "1M1B internship is completed; Kavyalok is ongoing" not in main.SYSTEM_PROMPT
+    assert "dark-first" not in main.SYSTEM_PROMPT.lower()
