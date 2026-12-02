@@ -154,4 +154,4 @@ Yes, he co-authored *"Comparative Analysis of Machine Learning Models for Earthq
 AWS and Flask were used in projects not listed on this portfolio.
 
 ### Q: Is there a resume download link available?
-Yes, a PDF copy of Vaibhav's resume is available via the Resume button at the top-left of the landing page, or by contacting him at `vaibhavarya338@gmail.com`.
+Yes, a PDF copy of Vaibhav's resume is available via the Resume button at the top-left of the landing page and on the Contact card (`https://drive.google.com/file/d/1qDxHL_Qsl6dEscLk_Ke3iONxXFauhmHu/view?usp=sharing`), or by emailing him at `vaibhavarya338@gmail.com`.
