@@ -46,10 +46,12 @@ def extract_projects(projects_ts: str) -> list[dict[str, object]]:
 
 def extract_contact(contact_ts: str) -> dict[str, str]:
     email_m = re.search(r'email:\s*["\']([^"\']+)["\']', contact_ts)
+    resume_m = re.search(r'resumeUrl:\s*["\']([^"\']+)["\']', contact_ts)
     linkedin_m = re.search(r'name:\s*["\']LinkedIn["\']\s*,\s*url:\s*["\']([^"\']+)["\']', contact_ts)
     github_m = re.search(r'name:\s*["\']GitHub["\']\s*,\s*url:\s*["\']([^"\']+)["\']', contact_ts)
     return {
         "email": email_m.group(1) if email_m else "",
+        "resumeUrl": resume_m.group(1) if resume_m else "",
         "linkedin": linkedin_m.group(1) if linkedin_m else "",
         "github": github_m.group(1) if github_m else "",
     }

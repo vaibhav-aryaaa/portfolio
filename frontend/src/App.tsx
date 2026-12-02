@@ -565,7 +565,7 @@ export default function App() {
             {viewState === 'landing' && (
               <motion.a 
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                href="https://drive.google.com/file/d/1qDxHL_Qsl6dEscLk_Ke3iONxXFauhmHu/view?usp=sharing" 
+                href={contactData.resumeUrl} 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className={`inline-flex items-center gap-2 backdrop-blur-xl border shadow-[0_8px_32px_rgba(0,0,0,0.05)] px-5 py-2.5 rounded-full text-sm font-medium transition-all pointer-events-auto ${
@@ -1257,6 +1257,15 @@ function ContactCard({ theme }: { theme?: string }) {
       </a>
       
       <div className="flex flex-wrap gap-2.5">
+        <a
+          href={contactData.resumeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 rounded-full text-sm font-medium tracking-wide transition-all shadow-sm active:scale-95 cursor-pointer"
+        >
+          <FileText className="w-4 h-4" />
+          Resume
+        </a>
         {contactData.socials.map((social) => (
           <a
             key={social.name}
