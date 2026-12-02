@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { RefreshCw, Check } from 'lucide-react';
-import { experienceData } from '../data/experience';
+import { experienceData, formatExperiencePeriod } from '../data/experience';
 
 export default function ExperienceTimeline() {
   const containerVariants = {
@@ -59,7 +59,7 @@ export default function ExperienceTimeline() {
             <div className="flex justify-between items-start mb-4 relative z-10">
               {/* Date Pill */}
               <span className="px-4 py-1.5 bg-blue-600 text-white rounded-full text-xs font-semibold tracking-wide shadow-sm shadow-blue-500/10">
-                {exp.period}
+                {formatExperiencePeriod(exp)}
               </span>
 
               {/* Status Circle Badge */}

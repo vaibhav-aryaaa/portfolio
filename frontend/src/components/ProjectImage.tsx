@@ -2,29 +2,38 @@ import { useState } from 'react';
 
 export interface ProjectImageProps {
   src: string;
-  fallbackSrc?: string;
   alt: string;
+  width?: number;
+  height?: number;
   className?: string;
 }
 
-export function ProjectImage({ src, fallbackSrc, alt, className = "" }: ProjectImageProps) {
-  const [errorSrc, setErrorSrc] = useState<string | null>(null);
+export function ProjectImage({ src, alt, width, height, className = "" }: ProjectImageProps) {
+  const [hasError, setHasError] = useState(false);
 
-  const currentSrc = errorSrc === src && fallbackSrc ? fallbackSrc : src;
+  if (hasError) {
+    return (
+      <div
+        role="img"
+        aria-label={alt || 'Project image unavailable'}
+        className={`bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 dark:from-zinc-800 dark:via-zinc-900 dark:to-zinc-800 ${className}`}
+      />
+    );
+  }
 
   return (
-    <img 
-      src={currentSrc} 
-      alt={alt} 
-      className={className}
-      onError={() => {
-        if (fallbackSrc && errorSrc !== src) {
-          setErrorSrc(src);
-        }
-      }}
-      loading="lazy"
-      decoding="async"
-    />
+    <picture>
+      <img 
+        src={src} 
+        alt={alt}
+        width={width}
+        height={height}
+        className={className}
+        onError={() => setHasError(true)}
+        loading="lazy"
+        decoding="async"
+      />
+    </picture>
   );
 }
 

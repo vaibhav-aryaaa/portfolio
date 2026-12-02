@@ -3,6 +3,8 @@ import { ArrowRight, Info, Briefcase, Code2, UserPlus, User, FileText, X, Sun, M
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring, type MotionValue } from 'framer-motion';
 import type { Project } from './data/projects';
 import { skillsData } from './data/skills';
+import { profileData } from './data/profile';
+import { contactData } from './data/contact';
 import { AnimatedPlaceholderInput } from './components/AnimatedPlaceholderInput';
 
 const FluidCursor = lazy(() => import('./components/FluidCursor'));
@@ -1124,6 +1126,8 @@ function InfoModal({ isOpen, onClose, onContactClick, theme }: { isOpen: boolean
 }
 
 function MeProfile({ theme }: { theme?: string }) {
+  const { name, role, location, greeting, bio, highlights, education, publication } = profileData;
+
   return (
     <div className="w-full flex flex-col md:flex-row items-center md:items-start gap-8 mb-8">
       {/* Photo */}
@@ -1135,18 +1139,55 @@ function MeProfile({ theme }: { theme?: string }) {
       
       {/* Details */}
       <div className="flex-1 flex flex-col text-left">
-        <h1 className={`text-4xl font-bold mb-2 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>Vaibhav Arya</h1>
-        <p className={`mb-4 font-medium transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-505'}`}>AI Engineer <span className="mx-2">•</span> India</p>
+        <h1 className={`text-4xl font-bold mb-2 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>{name}</h1>
+        <p className={`mb-4 font-medium transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>{role} <span className="mx-2">•</span> {location}</p>
         
-        <p className={`leading-relaxed mb-6 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-300' : 'text-slate-700'}`}>
-          Hey 👋<br/>
-          I'm Vaibhav, an AI Engineer who builds intelligent products. I enjoy solving real problems, working closely with data and machine learning. I'm especially interested in LLMs, predictive modeling, and modern AI application stacks.
+        <p className={`leading-relaxed mb-5 transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-300' : 'text-slate-700'}`}>
+          {greeting}<br/>
+          {bio}
         </p>
 
+        {/* Education */}
+        <div className={`mb-4 p-3.5 rounded-2xl border text-sm transition-colors duration-500 ${
+          theme === 'dark' ? 'bg-zinc-900/50 border-zinc-800/80 text-zinc-300' : 'bg-slate-50/80 border-slate-200/70 text-slate-700'
+        }`}>
+          <p className={`font-semibold ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>
+            {education.degree}
+          </p>
+          <p className={`text-xs mt-0.5 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>
+            {education.institution} • {education.graduation} • CGPA: {education.cgpa}
+          </p>
+        </div>
+
+        {/* Publication */}
+        <div className={`mb-6 p-3.5 rounded-2xl border text-sm transition-colors duration-500 ${
+          theme === 'dark' ? 'bg-zinc-900/50 border-zinc-800/80 text-zinc-300' : 'bg-slate-50/80 border-slate-200/70 text-slate-700'
+        }`}>
+          <p className={`text-[11px] font-semibold uppercase tracking-wider mb-1 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>
+            Publication
+          </p>
+          <a
+            href={publication.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-blue-600 dark:text-blue-400 hover:underline leading-snug inline-block"
+          >
+            {publication.title}
+          </a>
+          <p className={`text-xs mt-1 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>
+            {publication.venue}, {publication.volumeIssue} ({publication.year})
+          </p>
+          <p className={`text-xs mt-0.5 ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>
+            Authors: {publication.authors}
+          </p>
+        </div>
+
         <div className="flex flex-wrap gap-2">
-          <span className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-[13px] font-normal shadow-sm">Machine Learning</span>
-          <span className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-[13px] font-normal shadow-sm">FastAPI</span>
-          <span className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-[13px] font-normal shadow-sm">React</span>
+          {highlights.map((chip) => (
+            <span key={chip} className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-[13px] font-normal shadow-sm">
+              {chip}
+            </span>
+          ))}
         </div>
       </div>
     </div>
@@ -1197,34 +1238,26 @@ function SkillsExpertise({ onSelectSkill, theme }: { onSelectSkill?: (skill: str
 }
 
 function ContactCard({ theme }: { theme?: string }) {
-  const socials = [
-    { name: 'LinkedIn', url: 'https://www.linkedin.com/in/vaibhav-arya-737772324' },
-    { name: 'Github', url: 'https://github.com/vaibhav-aryaaa' },
-    { name: 'Discord', url: 'https://discord.com/users/1014795219830583356' },
-    { name: 'X', url: 'https://x.com' },
-    { name: 'Instagram', url: 'https://instagram.com/vaibhav.aryaa' }
-  ];
-
   return (
     <div className={`w-full border rounded-3xl p-6 md:p-8 mb-6 shadow-sm flex flex-col items-stretch text-left transition-colors duration-500 ${
       theme === 'dark' ? 'bg-zinc-900/60 border-zinc-800/80 text-zinc-100' : 'bg-[#f8f9fa] border-slate-200/60 text-slate-800'
     }`}>
       <div className="flex justify-between items-center mb-4">
         <h2 className={`text-2xl md:text-3xl font-bold tracking-tight transition-colors duration-500 ${theme === 'dark' ? 'text-zinc-100' : 'text-slate-900'}`}>Contacts</h2>
-        <span className="text-sm md:text-base text-slate-500 font-medium">@vaibhav.aryaa</span>
+        <span className={`text-sm md:text-base font-medium ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>{contactData.instagramLabel}</span>
       </div>
       
       <hr className={`mb-6 transition-colors duration-500 ${theme === 'dark' ? 'border-zinc-800/60' : 'border-slate-200/80'}`} />
       
       <a 
-        href="mailto:vaibhavarya338@gmail.com" 
-        className="text-blue-500 hover:text-blue-600 font-normal text-lg md:text-xl mb-6 self-start transition-colors"
+        href={`mailto:${contactData.email}`} 
+        className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-normal text-lg md:text-xl mb-6 self-start transition-colors"
       >
-        vaibhavarya338@gmail.com
+        {contactData.email}
       </a>
       
       <div className="flex flex-wrap gap-2.5">
-        {socials.map((social) => (
+        {contactData.socials.map((social) => (
           <a
             key={social.name}
             href={social.url}

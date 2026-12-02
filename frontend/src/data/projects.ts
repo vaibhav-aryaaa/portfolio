@@ -3,12 +3,10 @@ export interface Project {
   category: string;
   title: string;
   thumbnail: string;
-  fallbackThumbnail?: string;
   description: string;
   technologies: string[];
   links: { label: string; url: string }[];
   screenshots: string[];
-  fallbackScreenshots?: string[];
 }
 
 export const projectsData: Project[] = [
@@ -17,9 +15,23 @@ export const projectsData: Project[] = [
     category: "AI in Mathematics",
     title: "SolveIQ",
     thumbnail: "/assets/projects/solveiq-thumb.jpg",
-    fallbackThumbnail: "https://images.unsplash.com/photo-1634152962476-4b8a00e1915c?q=80&w=600&auto=format&fit=crop",
-    description: "An AI-powered math copilot that solves complex geometry and algebra problems by analyzing canvas drawings. Built to help students visualize and solve problems interactively in real-time.",
-    technologies: ["FastAPI", "Groq Llama 3", "Canvas API","Next.js", "Tailwind CSS", "TypeScript", "MathJax"],
+    description: "An AI-native mathematical workspace bridging digital handwriting, an infinite vector canvas, and multimodal AI. Supports persistent multi-canvas notebooks, variable dependency memory across equations, targeted region solving, offline-first IndexedDB sync, and the conversational 'Vector' math co-pilot with LaTeX/MathJax rendering.",
+    technologies: [
+      "React 19",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Mantine",
+      "shadcn/ui",
+      "GSAP",
+      "FastAPI",
+      "Supabase",
+      "PostgreSQL",
+      "IndexedDB",
+      "Gemini & Groq AI",
+      "MathJax",
+      "Docker"
+    ],
     links: [
       { label: "Live Demo", url: "https://solveiq-two.vercel.app/" },
       { label: "GitHub Repository", url: "https://github.com/vaibhav-aryaaa/maths-notes" }
@@ -28,9 +40,6 @@ export const projectsData: Project[] = [
       "/assets/projects/solveiq-ss1.jpg",
       "/assets/projects/solveiq-ss2.jpg",
       "/assets/projects/solveiq-ss3.jpg"
-    ],
-    fallbackScreenshots: [
-      "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1200&auto=format&fit=crop"
     ]
   },
   {
@@ -38,18 +47,56 @@ export const projectsData: Project[] = [
     category: "AI in Research",
     title: "AgentFlow",
     thumbnail: "/assets/projects/agentflow-thumb.jpg",
-    fallbackThumbnail: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?q=80&w=600&auto=format&fit=crop",
-    description: "AgentFlow(Multi-Agent Research System) is an AI-powered research assistant built using a multi-agent architecture, where specialized agents collaborate to gather, analyze, and summarize information efficiently. The project focuses on automating complex research workflows using LLMs, tool calling, and intelligent task delegation to generate structured, high-quality insights.",
-    technologies: ["Next.js", "Tailwind CSS", "Gemini API", "Python", "LangChain", "FastAPI", "Vercel", "PostgreSQL", "Docker", "Firebase", "TypeScript"],
+    description: "An empirical research benchmark ('Fixed vs. Adaptive: Self-Correcting Multi-Agent AI Pipelines') evaluating factual grounding across 4 systems on 20 research questions: S1 baseline (0.085 RAGAS faithfulness), S2 fixed pipeline (0.236), S3 adaptive LLM-judged retries (0.366), and S4 adaptive DistilBERT NLI classifier-judged retries capped at 3 (0.437). Adaptive pipelines significantly outperform fixed, while S3 vs. S4 is not statistically significant after correction.",
+    technologies: [
+      "Python",
+      "LangGraph",
+      "LangChain",
+      "Groq-hosted LLM",
+      "Tavily",
+      "Streamlit",
+      "Transformers",
+      "DistilBERT NLI",
+      "Scikit-Learn",
+      "RAGAS"
+    ],
     links: [
       { label: "Live Demo", url: "https://multi-agent-research-system-69.streamlit.app/" },
       { label: "GitHub Repository", url: "https://github.com/vaibhav-aryaaa/multi-agent-research-system" }
     ],
     screenshots: [
       "/assets/projects/agentflow-ss1.jpg"
+    ]
+  },
+  {
+    id: "3",
+    category: "Applied AI & Environmental Tech",
+    title: "SmartAQI",
+    thumbnail: "/assets/projects/smartaqi-thumb.jpg",
+    description: "Block-level air quality monitoring, spatial validation, and 24-hour forecasting system for Indian cities (1M1B capstone). Processes telemetry from a simulated sensor grid using a Haversine neighbor-consistency outlier filter and an XGBoost regressor, paired with real-time WebSocket updates, Telegram alerts, and a Leaflet + Chart.js dashboard.",
+    technologies: [
+      "FastAPI",
+      "Python",
+      "XGBoost",
+      "SQLAlchemy",
+      "Alembic",
+      "PostgreSQL",
+      "React 18",
+      "Vite",
+      "Leaflet",
+      "Chart.js",
+      "WebSockets",
+      "Telegram Bot",
+      "Docker",
+      "GitHub Actions"
     ],
-    fallbackScreenshots: [
-      "https://images.unsplash.com/photo-1498837167922-41cfa6f310f1?q=80&w=1200&auto=format&fit=crop"
+    links: [
+      { label: "Live Demo", url: "https://aqis-tawny.vercel.app/" },
+      { label: "GitHub Repository", url: "https://github.com/vaibhav-aryaaa/AQIs" }
+    ],
+    screenshots: [
+      "/assets/projects/smartaqi-ss1.jpg",
+      "/assets/projects/smartaqi-ss2.jpg"
     ]
   }
 ];

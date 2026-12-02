@@ -51,8 +51,9 @@ export function ProjectsCarousel({ onSelectProject, theme }: ProjectsCarouselPro
             <div className="absolute inset-0 z-0 pointer-events-none">
               <ProjectImage 
                 src={project.thumbnail} 
-                fallbackSrc={project.fallbackThumbnail} 
                 alt="" 
+                width={288}
+                height={384}
                 className="w-full h-full object-cover opacity-50 group-hover:opacity-70 group-hover:scale-110 transition-all duration-700 ease-out" 
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent" />
