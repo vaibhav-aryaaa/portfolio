@@ -374,3 +374,5 @@ def test_system_prompt_loads_kb_and_omits_stale_examples():
     assert "philosophy on building intelligent systems" not in main.SYSTEM_PROMPT
     assert "1M1B internship is completed; Kavyalok is ongoing" not in main.SYSTEM_PROMPT
     assert "dark-first" not in main.SYSTEM_PROMPT.lower()
+    assert "Never describe what a technology did or how it was used in a project beyond what the Knowledge Base states." in main.SYSTEM_PROMPT
+    assert "If asked how a skill was used and the KB only lists it, say that plainly." in main.SYSTEM_PROMPT

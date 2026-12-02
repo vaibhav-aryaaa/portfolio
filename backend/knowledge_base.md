@@ -84,7 +84,7 @@ This is the official grounding knowledge base for Vaibhav Arya's AI Portfolio As
   * **S2 (Fixed Pipeline)**: Sequential search, scraping, and synthesis without retries — **0.236** RAGAS faithfulness.
   * **S3 (Adaptive LLM-Judged)**: Self-correcting pipeline with LLM-judged retries (retry cap 3) — **0.366** RAGAS faithfulness.
   * **S4 (Adaptive Classifier-Judged)**: Self-correcting pipeline with a fine-tuned DistilBERT NLI classifier judge (retry cap 3) — **0.437** RAGAS faithfulness.
-  * **Findings**: Adaptive pipelines significantly beat fixed pipelines, while the difference between S3 and S4 is not statistically significant after correction. AgentFlow was not published as a paper.
+  * **Findings**: Adaptive pipelines significantly beat fixed pipelines, while the difference between S3 and S4 is not statistically significant after correction.
 * **Technologies**: Python, LangGraph, LangChain, Groq-hosted open-weights LLM, Tavily (academic search), Streamlit, Transformers / sentence-transformers (fine-tuned DistilBERT NLI judge), Scikit-Learn, RAGAS. (Note: Does not use Next.js, Firebase, PostgreSQL, FastAPI, Vercel, or Docker.)
 * **Links**:
   * Live Demo: `https://multi-agent-research-system-69.streamlit.app/`
@@ -154,4 +154,4 @@ Yes, he co-authored *"Comparative Analysis of Machine Learning Models for Earthq
 AWS and Flask were used in projects not listed on this portfolio.
 
 ### Q: Is there a resume download link available?
-Yes, a PDF copy of Vaibhav's resume is available via the Experience section or by contacting him directly at `vaibhavarya338@gmail.com`.
+Yes, a PDF copy of Vaibhav's resume is available via the Resume button at the top-left of the landing page, or by contacting him at `vaibhavarya338@gmail.com`.

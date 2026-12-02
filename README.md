@@ -9,11 +9,11 @@ Instead of a static PDF or traditional layout, this application acts as a conver
 ## Interface Preview
 
 ### 1. Landing View
-![Landing Page Preview](frontend/public/assets/screenshots/landing.png)
+![Landing Page Preview](frontend/public/assets/screenshots/landing.webp)
 *Light-by-default interactive search interface (with dark mode toggle) featuring a real-time typewriter placeholder loop and cursor-responsive WebGL fluid simulation background.*
 
 ### 2. Conversational Dashboard View
-![AI Chat Interface Preview](frontend/public/assets/screenshots/chat.png)
+![AI Chat Interface Preview](frontend/public/assets/screenshots/chat.webp)
 *AI conversation screen displaying grounded responses combined with dynamic interactive component injection (projects carousel, experience timeline, and profile/contact cards).*
 
 ---
