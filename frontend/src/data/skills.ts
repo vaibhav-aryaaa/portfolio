@@ -11,7 +11,7 @@ export const skillsData: SkillCategory[] = [
     title: "AI & Machine Learning",
     description: "Building predictive models and integrating Large Language Models into modern production stacks.",
     icon: "Brain",
-    skills: ["Python", "TensorFlow", "Scikit-Learn", "LLM APIs", "Prompt Engineering", "LangChain", "Vector Databases", "RAG"],
+    skills: ["Python", "TensorFlow", "Scikit-Learn", "XGBoost", "LLM APIs", "Prompt Engineering", "LangChain", "LangGraph", "Vector Databases", "RAG"],
     color: "bg-indigo-50 border-indigo-100 text-indigo-700"
   },
   {
@@ -25,21 +25,21 @@ export const skillsData: SkillCategory[] = [
     title: "Backend Engineering",
     description: "Designing robust, scalable APIs and architectures for data-heavy applications.",
     icon: "Server",
-    skills: ["FastAPI", "RESTful APIs", "Flask"],
+    skills: ["FastAPI", "RESTful APIs", "Flask", "WebSockets"],
     color: "bg-emerald-50 border-emerald-100 text-emerald-700"
   },
   {
     title: "Database",
     description: "Managing relational and non-relational database systems and data modeling.",
     icon: "Database",
-    skills: ["MongoDB", "SQL"],
+    skills: ["MongoDB", "PostgreSQL", "SQL", "Supabase"],
     color: "bg-amber-50 border-amber-100 text-amber-700"
   },
   {
     title: "Frontend & UI/UX",
-    description: "Crafting beautiful, responsive, and highly interactive user experiences.",
+    description: "Crafting responsive and interactive user experiences.",
     icon: "Layout",
-    skills: ["React", "Next.js", "Tailwind CSS", "Shadcn UI", "TypeScript", "Framer Motion"],
+    skills: ["React", "Next.js", "Tailwind CSS", "Shadcn UI", "TypeScript", "Figma", "Framer Motion"],
     color: "bg-rose-50 border-rose-100 text-rose-700"
   }
 ];

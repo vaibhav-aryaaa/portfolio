@@ -141,8 +141,9 @@ export function ProjectModal({ project, onClose, theme }: ProjectModalProps) {
               <ProjectImage 
                 key={i} 
                 src={img} 
-                fallbackSrc={project.fallbackScreenshots?.[i]} 
-                alt={`${project.title} screenshot ${i+1}`} 
+                alt={`${project.title} screenshot ${i+1}`}
+                width={1280}
+                height={800}
                 className={`w-full rounded-2xl shadow-sm border object-cover ${
                   theme === 'dark' ? 'border-zinc-800' : 'border-slate-100'
                 }`} 
