@@ -78,6 +78,7 @@ export const projectsData: Project[] = [
       "FastAPI",
       "Python",
       "XGBoost",
+      "Gemini",
       "SQLAlchemy",
       "Alembic",
       "PostgreSQL",

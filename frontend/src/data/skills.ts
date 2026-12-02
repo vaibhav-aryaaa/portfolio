@@ -11,7 +11,7 @@ export const skillsData: SkillCategory[] = [
     title: "AI & Machine Learning",
     description: "Building predictive models and integrating Large Language Models into modern production stacks.",
     icon: "Brain",
-    skills: ["Python", "Scikit-Learn", "XGBoost", "LangGraph", "LangChain", "LLM APIs", "Prompt Engineering", "RAG"],
+    skills: ["Python", "TensorFlow", "Scikit-Learn", "XGBoost", "LLM APIs", "Prompt Engineering", "LangChain", "LangGraph", "Vector Databases", "RAG"],
     color: "bg-indigo-50 border-indigo-100 text-indigo-700"
   },
   {
@@ -30,16 +30,16 @@ export const skillsData: SkillCategory[] = [
   },
   {
     title: "Database",
-    description: "Managing relational and client-side storage systems and data modeling.",
+    description: "Managing relational and non-relational database systems and data modeling.",
     icon: "Database",
-    skills: ["PostgreSQL", "SQL", "SQLite", "Supabase", "IndexedDB"],
+    skills: ["MongoDB", "PostgreSQL", "SQL", "Supabase"],
     color: "bg-amber-50 border-amber-100 text-amber-700"
   },
   {
     title: "Frontend & UI/UX",
     description: "Crafting responsive and interactive user experiences.",
     icon: "Layout",
-    skills: ["React", "TypeScript", "Tailwind CSS", "Vite", "Figma", "Framer Motion"],
+    skills: ["React", "Next.js", "Tailwind CSS", "Shadcn UI", "TypeScript", "Figma", "Framer Motion"],
     color: "bg-rose-50 border-rose-100 text-rose-700"
   }
 ];
