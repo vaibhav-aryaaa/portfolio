@@ -3,6 +3,16 @@ const useFluidCursor = () => {
   const canvas = document.getElementById('fluid');
   if (!canvas) return () => {};
 
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isCoarsePointer =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(pointer: coarse)').matches;
+  if (prefersReducedMotion || isCoarsePointer) return () => {};
+
   // try to adjust settings
   const config = {
     SIM_RESOLUTION: 128,
@@ -901,9 +911,13 @@ const useFluidCursor = () => {
 
   let lastUpdateTime = Date.now();
   let colorUpdateTimer = 0.0;
-  let animationFrameId;
+  let animationFrameId = null;
 
   function update() {
+    if (document.hidden) {
+      animationFrameId = null;
+      return;
+    }
     const dt = calcDeltaTime();
     if (resizeCanvas()) initFramebuffers();
     updateColors(dt);
@@ -912,6 +926,21 @@ const useFluidCursor = () => {
     render(null);
     animationFrameId = requestAnimationFrame(update);
   }
+
+  const handleVisibilityChange = () => {
+    if (document.hidden) {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    } else {
+      lastUpdateTime = Date.now();
+      if (animationFrameId === null) {
+        update();
+      }
+    }
+  };
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   function calcDeltaTime() {
     const now = Date.now();
@@ -1312,7 +1341,7 @@ const useFluidCursor = () => {
   }
 
   function scaleByPixelRatio(input) {
-    const pixelRatio = window.devicePixelRatio || 1;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     return Math.floor(input * pixelRatio);
   }
 
@@ -1327,7 +1356,10 @@ const useFluidCursor = () => {
   }
 
   return () => {
-    cancelAnimationFrame(animationFrameId);
+    if (animationFrameId !== null) {
+      cancelAnimationFrame(animationFrameId);
+    }
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('mousedown', mousedownListener);
     document.body.removeEventListener('mousemove', handleFirstMouseMove);
     window.removeEventListener('mousemove', mousemoveListener);
