@@ -12,6 +12,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = REPO_ROOT / "frontend" / "src" / "data"
 DEFAULT_KB_PATH = REPO_ROOT / "backend" / "knowledge_base.md"
+DEFAULT_BACKEND_MAIN = REPO_ROOT / "backend" / "main.py"
+DEFAULT_BACKEND_ENV_EXAMPLE = REPO_ROOT / "backend" / ".env.example"
 
 BANNED_PHRASES = [
     "x.com",
@@ -74,7 +76,30 @@ def extract_experiences(experience_ts: str) -> list[dict[str, object]]:
     return experiences
 
 
-def check_consistency(data_dir: Path = DEFAULT_DATA_DIR, kb_path: Path = DEFAULT_KB_PATH) -> list[str]:
+def extract_backend_env_vars(main_py: str) -> set[str]:
+    vars_found = set(re.findall(r'os\.getenv\(\s*["\']([A-Z0-9_]+)["\']', main_py))
+    vars_found.update(re.findall(r'os\.environ(?:\.get)?\(\s*["\']([A-Z0-9_]+)["\']', main_py))
+    vars_found.update(re.findall(r'os\.environ\[\s*["\']([A-Z0-9_]+)["\']\s*\]', main_py))
+    return vars_found
+
+
+def extract_env_example_keys(env_example: str) -> set[str]:
+    keys: set[str] = set()
+    for line in env_example.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if "=" in stripped:
+            keys.add(stripped.split("=", 1)[0].strip())
+    return keys
+
+
+def check_consistency(
+    data_dir: Path = DEFAULT_DATA_DIR,
+    kb_path: Path = DEFAULT_KB_PATH,
+    backend_main_path: Path = DEFAULT_BACKEND_MAIN,
+    backend_env_example_path: Path = DEFAULT_BACKEND_ENV_EXAMPLE,
+) -> list[str]:
     errors: list[str] = []
 
     if not kb_path.exists():
@@ -141,6 +166,18 @@ def check_consistency(data_dir: Path = DEFAULT_DATA_DIR, kb_path: Path = DEFAULT
         if "lstm" in window:
             errors.append("Banned term 'LSTM' found near 'SmartAQI' in knowledge_base.md")
             break
+
+    # 6. Backend env example check
+    if not backend_env_example_path.exists():
+        errors.append(f"Backend env example not found at {backend_env_example_path}")
+    elif backend_main_path.exists():
+        main_py = backend_main_path.read_text(encoding="utf-8")
+        env_example = backend_env_example_path.read_text(encoding="utf-8")
+        expected_vars = extract_backend_env_vars(main_py)
+        documented_vars = extract_env_example_keys(env_example)
+        for var in sorted(expected_vars):
+            if var not in documented_vars:
+                errors.append(f"Backend env var '{var}' read in backend/main.py is missing from backend/.env.example")
 
     return errors
 
