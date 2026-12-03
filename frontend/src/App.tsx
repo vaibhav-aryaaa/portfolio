@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
-import { ArrowRight, Info, Briefcase, Code2, UserPlus, User, FileText, X, Sun, Moon } from 'lucide-react';
+import { ArrowRight, Info, FileText, X, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring, type MotionValue } from 'framer-motion';
 import type { Project } from './data/projects';
 import { skillsData } from './data/skills';
 import { profileData } from './data/profile';
 import { contactData } from './data/contact';
+import { PROMPT_CHIPS } from './data/chips';
 import { AnimatedPlaceholderInput } from './components/AnimatedPlaceholderInput';
 
 const FluidCursor = lazy(() => import('./components/FluidCursor'));
@@ -607,7 +608,7 @@ export default function App() {
             className={`p-2.5 rounded-full transition-colors border border-transparent backdrop-blur-xl cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
               theme === 'dark' 
                 ? 'hover:bg-white/5 hover:border-zinc-800 text-amber-400' 
-                : 'hover:bg-black/5 hover:border-slate-200 text-slate-655'
+                : 'hover:bg-black/5 hover:border-slate-200 text-slate-600'
             }`}
           >
             {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
@@ -766,11 +767,18 @@ function LandingView({
           transition={{ duration: 0.3, delay: 0.15 }}
           className="flex flex-wrap justify-center gap-3"
         >
-          <LandingPrompt icon={<User className="w-5 h-5 text-teal-600" />} label="Me" onClick={() => onQuery("Tell me about yourself.", 'me', 'chip')} theme={theme} />
-          <LandingPrompt icon={<Briefcase className="w-5 h-5 text-emerald-600" />} label="Projects" onClick={() => onQuery("Show me your projects.", 'projects', 'chip')} theme={theme} />
-          <LandingPrompt icon={<FileText className="w-5 h-5 text-violet-600" />} label="Experience" onClick={() => onQuery("Tell me about your work experience.", 'resume', 'chip')} theme={theme} />
-          <LandingPrompt icon={<Code2 className="w-5 h-5 text-indigo-600" />} label="Skills" onClick={() => onQuery("What are your skills?", 'skills', 'chip')} theme={theme} />
-          <LandingPrompt icon={<UserPlus className="w-5 h-5 text-amber-600" />} label="Contact" onClick={() => onQuery("How can I contact you?", 'contact', 'chip')} theme={theme} />
+          {PROMPT_CHIPS.map((chip) => {
+            const Icon = chip.icon;
+            return (
+              <LandingPrompt
+                key={chip.label}
+                icon={<Icon className={`w-5 h-5 ${chip.iconColor}`} />}
+                label={chip.label}
+                onClick={() => onQuery(chip.query, chip.intent, 'chip')}
+                theme={theme}
+              />
+            );
+          })}
         </motion.div>
       </motion.div>
     </>
@@ -783,7 +791,7 @@ function LandingPrompt({ icon, label, onClick, theme }: { icon: React.ReactNode,
       onClick={onClick}
       className={`flex items-center gap-2 backdrop-blur-xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] px-6 py-3 rounded-2xl hover:scale-105 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] transition-all text-sm font-medium cursor-pointer ${
         theme === 'dark' 
-          ? 'bg-zinc-900/30 border-zinc-800/50 hover:bg-zinc-800/50 text-zinc-350' 
+          ? 'bg-zinc-900/30 border-zinc-800/50 hover:bg-zinc-800/50 text-zinc-300' 
           : 'bg-white/30 border-white/50 hover:bg-white/60 text-slate-700'
       }`}
     >
@@ -918,11 +926,19 @@ function ChatView({
         className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-2xl px-4 flex flex-col items-center z-30"
       >
         <MagnifyingContainer>
-          <MagnifyingItem><ChatPrompt icon={<User className="w-3.5 h-3.5 text-teal-600" />} label="Me" onClick={() => onQuery("Tell me about yourself.", 'me', 'chip')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<Briefcase className="w-3.5 h-3.5 text-emerald-600" />} label="Projects" onClick={() => onQuery("Show me your projects.", 'projects', 'chip')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<FileText className="w-3.5 h-3.5 text-violet-600" />} label="Experience" onClick={() => onQuery("Tell me about your work experience.", 'resume', 'chip')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<Code2 className="w-3.5 h-3.5 text-indigo-600" />} label="Skills" onClick={() => onQuery("What are your skills?", 'skills', 'chip')} theme={theme} /></MagnifyingItem>
-          <MagnifyingItem><ChatPrompt icon={<UserPlus className="w-3.5 h-3.5 text-amber-600" />} label="Contact" onClick={() => onQuery("How can I contact you?", 'contact', 'chip')} theme={theme} /></MagnifyingItem>
+          {PROMPT_CHIPS.map((chip) => {
+            const Icon = chip.icon;
+            return (
+              <MagnifyingItem key={chip.label}>
+                <ChatPrompt
+                  icon={<Icon className={`w-3.5 h-3.5 ${chip.iconColor}`} />}
+                  label={chip.label}
+                  onClick={() => onQuery(chip.query, chip.intent, 'chip')}
+                  theme={theme}
+                />
+              </MagnifyingItem>
+            );
+          })}
         </MagnifyingContainer>
 
         <div className="w-full relative px-2">

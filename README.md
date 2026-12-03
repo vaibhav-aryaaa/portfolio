@@ -187,3 +187,9 @@ The frontend will run at `http://localhost:5173`.
 The frontend and backend are deployed as **two separate Vercel projects**:
 1. **Frontend Project** (`frontend/`): Standard Vite static build with `VITE_API_URL` pointing to the backend Vercel URL.
 2. **Backend Project** (`backend/`): Deployed via `backend/vercel.json` as a Vercel Python serverless function (may experience cold starts on idle; configured with sequential Groq -> Gemini timeouts fitting within Vercel's default function limit).
+
+---
+
+## Analytics
+
+Google Analytics (`G-LN93QXZVTT`) is loaded **deferred** after the `load` event and an idle moment (`requestIdleCallback`) or first user interaction, so it never blocks first render. At a high level, it collects standard page-view counts, referral sources, and aggregated device/browser metrics. To remove analytics completely, delete the deferred `gtag` script block near the bottom of `frontend/index.html`.
