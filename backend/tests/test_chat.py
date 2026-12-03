@@ -257,6 +257,12 @@ def test_history_long_assistant_message_5000_chars_truncated_to_2000():
         assert sent_assistant_item == "a" * 2000
 
 def test_history_capped_to_10_items():
+    req = main.ChatRequest(
+        query="Hi",
+        history=[{"role": "user", "content": f"msg {i}"} for i in range(15)],
+    )
+    assert len(req.history) == 10
+
     with patch("main.client") as mock_groq:
         mock_choice = MagicMock()
         mock_choice.finish_reason = "stop"
@@ -268,7 +274,44 @@ def test_history_capped_to_10_items():
         assert response.status_code == 200
 
         call_messages = mock_groq.chat.completions.create.call_args[1]["messages"]
-        assert len(call_messages) == 12
+        # 1 system + last 6 history items + 1 user query
+        assert len(call_messages) == 8
+        assert call_messages[1]["content"] == "msg 9"
+        assert call_messages[-2]["content"] == "msg 14"
+
+def test_gemini_history_capped_to_last_6_items():
+    with patch("main.client", None), patch("main.gemini_client") as mock_gemini:
+        mock_resp = MagicMock()
+        mock_resp.text = '{"intent": "general", "ai_text": "Gemini history check"}'
+        mock_gemini.models.generate_content.return_value = mock_resp
+
+        history = [{"role": "user", "content": f"msg {i}"} for i in range(10)]
+        response = client.post("/api/chat", json={"query": "Hi", "history": history})
+        assert response.status_code == 200
+
+        contents = mock_gemini.models.generate_content.call_args[1]["contents"]
+        # last 6 history items + 1 user query
+        assert len(contents) == 7
+        assert contents[0].parts[0].text == "msg 4"
+        assert contents[-2].parts[0].text == "msg 9"
+
+def test_groq_max_tokens_default_is_700(monkeypatch):
+    monkeypatch.delenv("GROQ_MAX_TOKENS", raising=False)
+    importlib.reload(main)
+    assert main.groq_max_tokens == 700
+
+def test_groq_usage_tokens_logged(caplog):
+    with patch("main.client") as mock_groq:
+        mock_choice = MagicMock()
+        mock_choice.finish_reason = "stop"
+        mock_choice.message.content = '{"intent": "general", "ai_text": "Usage check"}'
+        mock_usage = MagicMock(prompt_tokens=1234, completion_tokens=56)
+        mock_groq.chat.completions.create.return_value = MagicMock(choices=[mock_choice], usage=mock_usage)
+
+        with caplog.at_level("INFO", logger="portfolio-backend"):
+            response = client.post("/api/chat", json={"query": "Hi"})
+        assert response.status_code == 200
+        assert "prompt_tokens=1234 completion_tokens=56" in caplog.text
 
 # -------------------------------------------------------------
 # B7: CORS Preflight Test
