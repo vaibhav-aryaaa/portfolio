@@ -3,8 +3,6 @@
 [![Portfolio CI](https://github.com/vaibhav-aryaaa/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhav-aryaaa/portfolio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Licensed under the [MIT License](LICENSE).
-
 An interactive, responsive portfolio website that operates as an **AI-powered personal assistant**, dynamically adapting to answer questions about my work, skills, education, and background.
 
 Instead of a static PDF or traditional layout, this application acts as a conversational dashboard. Powered by a **FastAPI backend** with **Groq primary and Gemini fallback LLM inference**, it reads verified facts from a local knowledge base and automatically embeds interactive visual UI widgets (project carousels, experience timelines, skill grids, and profile/contact cards) directly into the conversation stream.
