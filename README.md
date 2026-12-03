@@ -1,5 +1,10 @@
 # AI Portfolio
 
+[![Portfolio CI](https://github.com/vaibhav-aryaaa/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhav-aryaaa/portfolio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Licensed under the [MIT License](LICENSE).
+
 An interactive, responsive portfolio website that operates as an **AI-powered personal assistant**, dynamically adapting to answer questions about my work, skills, education, and background.
 
 Instead of a static PDF or traditional layout, this application acts as a conversational dashboard. Powered by a **FastAPI backend** with **Groq primary and Gemini fallback LLM inference**, it reads verified facts from a local knowledge base and automatically embeds interactive visual UI widgets (project carousels, experience timelines, skill grids, and profile/contact cards) directly into the conversation stream.
@@ -87,33 +92,61 @@ graph TD
 
 ```text
 portfolio/
+├── .github/
+│   ├── dependabot.yml           # Weekly dependency update PRs (npm, pip, actions)
+│   └── workflows/
+│       └── ci.yml               # Portfolio CI workflow
+├── .gitignore
+├── LICENSE
 ├── README.md
+├── SECURITY.md
 ├── scripts/
-│   └── check_consistency.py     # Validates consistency between frontend data and KB
+│   ├── check_consistency.py     # Validates consistency between frontend data, env, and KB
+│   └── generate_og.mjs          # Reproducible 1200x630 Open Graph image generator
 ├── backend/
-│   ├── main.py                  # FastAPI server, Groq->Gemini failover, rate limiter, CORS
+│   ├── .env.example             # Backend environment variable template
+│   ├── .gitignore
 │   ├── knowledge_base.md        # Markdown knowledge base (grounded facts)
-│   ├── requirements.txt         # Production Python dependencies
-│   ├── requirements-dev.txt     # Test dependencies (pytest, httpx)
+│   ├── main.py                  # FastAPI server, Groq->Gemini failover, rate limiter, CORS
 │   ├── pytest.ini
+│   ├── requirements-dev.txt     # Test dependencies (pytest, httpx)
+│   ├── requirements.txt         # Production Python dependencies
 │   ├── vercel.json              # Vercel Python serverless function config
 │   └── tests/
 │       ├── conftest.py          # Rate limiter reset fixture
 │       ├── test_chat.py         # Backend API, failover, validation, and prompt tests
 │       └── test_consistency.py  # Pytest wrapper for scripts/check_consistency.py
 └── frontend/
-    ├── index.html               # Critical hero HTML/CSS and pre-mount theme script
+    ├── .env.example             # Frontend environment variable template
+    ├── .gitignore
+    ├── README.md
+    ├── eslint.config.js
+    ├── index.html               # Critical hero HTML/CSS, metadata, and pre-mount theme script
+    ├── package-lock.json
     ├── package.json
+    ├── tsconfig.app.json
+    ├── tsconfig.json
+    ├── tsconfig.node.json
+    ├── vite.config.ts
     ├── public/
+    │   ├── favicon.svg
+    │   ├── icons.svg
+    │   ├── og.png               # 1200x630 social share image
+    │   ├── robots.txt
+    │   ├── sitemap.xml
+    │   ├── fonts/               # Self-hosted Inter and Playfair Display woff2 files
     │   └── assets/
-    │       ├── me/              # Profile picture
+    │       ├── me/              # Profile picture (WebP/JPG)
     │       ├── memoji/          # Memoji AVIF/WebP/PNG assets
     │       ├── projects/        # Project thumbnails and screenshots
-    │       └── screenshots/     # README UI screenshots
+    │       └── screenshots/     # README UI screenshots (landing.webp, chat.webp)
     └── src/
         ├── App.tsx              # Main React layout, routing, markdown, and chat core
+        ├── index.css
+        ├── main.tsx
+        ├── assets/              # Bundled Vite/React SVG assets
         ├── components/          # AnimatedPlaceholderInput, ExperienceTimeline, FluidCursor, ProjectImage, ProjectModal, ProjectsCarousel
-        ├── data/                # contact.ts, experience.ts, placeholders.ts, profile.ts, projects.ts, skills.ts
+        ├── data/                # chips.ts, contact.ts, experience.ts, placeholders.ts, profile.ts, projects.ts, skills.ts
         └── hooks/               # use-FluidCursor.ts, useModalA11y.ts, useTypewriterPlaceholder.ts
 ```
 
@@ -127,29 +160,33 @@ portfolio/
 | `GROQ_API_KEY` | Yes (or Gemini) | — | API key for primary Groq inference |
 | `GEMINI_API_KEY` | Yes (fallback) | — | API key for Google Gemini fallback |
 | `GROQ_MODEL` | No | `qwen/qwen3.8-27b` | Groq model identifier |
-| `GEMINI_MODEL` | No | `gemini-3.1-flash-lite` | Gemini model identifier |
+| `GROQ_MAX_TOKENS` | No | `700` | Max completion tokens for Groq responses |
 | `GROQ_TIMEOUT` | No | `10.0` | Groq request timeout in seconds |
+| `GEMINI_MODEL` | No | `gemini-3.1-flash-lite` | Gemini model identifier |
 | `GEMINI_TIMEOUT_MS` | No | `15000` | Gemini request timeout in milliseconds |
-| `GROQ_MAX_TOKENS` | No | `1200` | Max tokens for Groq completions |
 | `ALLOWED_ORIGINS` | No | `https://vaibhavarya.is-a.dev,http://localhost:5173` | Comma-separated CORS allowed origins |
+| `VERCEL` | No | — | Set automatically by Vercel in production for `X-Forwarded-For` IP extraction |
 
 ### Frontend (`frontend/.env`)
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `VITE_API_URL` | Yes (production) | Base URL of the deployed FastAPI backend (e.g., `https://your-backend.vercel.app`) |
+| Variable | Required | Default | Description |
+| :--- | :---: | :--- | :--- |
+| `VITE_API_URL` | Yes (production) | `http://localhost:8000` (in `.env.example`) | Base URL of the deployed FastAPI backend |
 
 ---
 
 ## Getting Started & Tests
 
 ### Prerequisites
-- **Node.js**: v18.0 or higher
-- **Python**: v3.10 or higher
+- **Node.js**: 22
+- **Python**: 3.12
 - **API Keys**: `GROQ_API_KEY` and/or `GEMINI_API_KEY`
 
 ### 1. Backend Setup & Tests
 ```bash
 cd backend
+cp .env.example .env
+# Fill in GROQ_API_KEY and GEMINI_API_KEY in backend/.env
+
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
@@ -169,6 +206,9 @@ The backend will run at `http://127.0.0.1:8000`.
 ### 2. Frontend Setup & Verification
 ```bash
 cd frontend
+cp .env.example .env
+# Update VITE_API_URL in frontend/.env if pointing to a remote backend
+
 npm ci
 npx tsc -b && npm run build
 npx eslint src
@@ -179,6 +219,17 @@ Launch the local development server:
 npm run dev
 ```
 The frontend will run at `http://localhost:5173`.
+
+---
+
+## Quality Checks
+
+GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs on pull requests and pushes to `main`:
+- **Frontend:** TypeScript type-check (`npx tsc -b`), ESLint (`npx eslint src`), and production build (`npm run build`).
+- **Backend:** `pytest -q` in a clean Python 3.12 environment with no API keys.
+- **Consistency Check:** `python scripts/check_consistency.py` verifying alignment between `frontend/src/data/*`, `backend/.env.example`, `backend/main.py`, and `backend/knowledge_base.md`.
+- **Production Dependency Audit:** `npm audit --omit=dev --audit-level=high` in `frontend/`.
+- **Dependabot:** Opens weekly update PRs for `npm` (`/frontend`), `pip` (`/backend`), and `github-actions` ([dependabot.yml](.github/dependabot.yml)).
 
 ---
 
@@ -193,3 +244,9 @@ The frontend and backend are deployed as **two separate Vercel projects**:
 ## Analytics
 
 Google Analytics (`G-LN93QXZVTT`) is loaded **deferred** after the `load` event and an idle moment (`requestIdleCallback`) or first user interaction, so it never blocks first render. At a high level, it collects standard page-view counts, referral sources, and aggregated device/browser metrics. To remove analytics completely, delete the deferred `gtag` script block near the bottom of `frontend/index.html`.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
