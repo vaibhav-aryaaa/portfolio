@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 /**
- * Reproducibly generates frontend/public/og.png (1200x630) from repo assets
- * using headless Google Chrome via DevTools Protocol / puppeteer-core.
+ * Reproducibly generates frontend/public/og.png (1200x630) from repo assets.
  *
- * Usage: node scripts/generate_og.mjs
+ * How to run:
+ *   npm install --no-save playwright   # or puppeteer-core (global or local)
+ *   CHROME_PATH="/path/to/chrome" node scripts/generate_og.mjs
+ *
+ * Browser resolution order:
+ *   1. `playwright` (uses CHROME_PATH if set, or Playwright's Chromium)
+ *   2. `puppeteer-core` (uses CHROME_PATH env var or platform default Chrome/Chromium)
  */
 
 import fs from 'node:fs';
@@ -15,9 +20,70 @@ const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 
-const puppeteerPath = '/Users/vaibhavarya/.npm/_npx/0f94ee7615faf582/node_modules/puppeteer-core';
-const puppeteer = require(puppeteerPath);
-const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+function resolveDefaultChromePath() {
+  if (process.env.CHROME_PATH) {
+    return process.env.CHROME_PATH;
+  }
+  const candidates =
+    process.platform === 'darwin'
+      ? [
+          '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+          '/Applications/Chromium.app/Contents/MacOS/Chromium',
+        ]
+      : process.platform === 'win32'
+        ? [
+            'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+            'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+          ]
+        : [
+            '/usr/bin/google-chrome',
+            '/usr/bin/chromium',
+            '/usr/bin/chromium-browser',
+          ];
+
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+async function launchBrowser() {
+  const chromePath = resolveDefaultChromePath();
+
+  try {
+    const playwright = require('playwright');
+    const browser = await playwright.chromium.launch({
+      ...(chromePath ? { executablePath: chromePath } : {}),
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+    return { kind: 'playwright', browser };
+  } catch {
+    // Fall back to puppeteer-core if playwright is not installed
+  }
+
+  try {
+    const puppeteer = require('puppeteer-core');
+    if (!chromePath) {
+      throw new Error(
+        'No Chrome/Chromium executable found. Set CHROME_PATH=/path/to/chrome or install playwright.'
+      );
+    }
+    const browser = await puppeteer.launch({
+      executablePath: chromePath,
+      headless: 'new',
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+    return { kind: 'puppeteer', browser };
+  } catch (err) {
+    if (err && err.code === 'MODULE_NOT_FOUND') {
+      console.error(
+        'Error: Neither "playwright" nor "puppeteer-core" could be required.\n' +
+          'Install one (e.g. `npm install --no-save playwright` or `NODE_PATH=...`) ' +
+          'and optionally set CHROME_PATH=/path/to/chrome.'
+      );
+      process.exit(1);
+    }
+    throw err;
+  }
+}
 
 const memojiPath = path.join(repoRoot, 'frontend', 'public', 'assets', 'memoji', 'landing.png');
 const playfairBoldPath = path.join(repoRoot, 'frontend', 'public', 'fonts', 'playfair-display-700.woff2');
@@ -177,13 +243,13 @@ const html = `<!doctype html>
 </html>`;
 
 (async () => {
-  const browser = await puppeteer.launch({
-    executablePath: chromePath,
-    headless: 'new',
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  });
+  const { kind, browser } = await launchBrowser();
   const page = await browser.newPage();
-  await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
+  if (kind === 'playwright') {
+    await page.setViewportSize({ width: 1200, height: 630 });
+  } else {
+    await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
+  }
   await page.setContent(html, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
 
