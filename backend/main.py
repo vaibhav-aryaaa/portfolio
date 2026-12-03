@@ -119,7 +119,7 @@ GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "15000"))
 groq_api_key = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=groq_api_key, timeout=GROQ_TIMEOUT, max_retries=0) if groq_api_key else None
 groq_model_name = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
-groq_max_tokens = int(os.getenv("GROQ_MAX_TOKENS", "1200"))
+groq_max_tokens = int(os.getenv("GROQ_MAX_TOKENS", "700"))
 
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 gemini_client = genai.Client(api_key=gemini_api_key) if gemini_api_key else None
@@ -202,8 +202,9 @@ def call_groq(query: str, history: List[ChatMessageModel]) -> Optional[ModelOutp
         logger.warning("Groq client is not initialized.")
         return None
     try:
+        recent_history = history[-6:]
         messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-        for msg in history:
+        for msg in recent_history:
             messages.append({"role": msg.role, "content": msg.content})
         messages.append({"role": "user", "content": query})
 
@@ -215,6 +216,14 @@ def call_groq(query: str, history: List[ChatMessageModel]) -> Optional[ModelOutp
             max_tokens=groq_max_tokens,
             timeout=GROQ_TIMEOUT
         )
+
+        usage = getattr(completion, "usage", None)
+        if usage is not None:
+            logger.info(
+                "Groq token usage: prompt_tokens=%s completion_tokens=%s",
+                getattr(usage, "prompt_tokens", None),
+                getattr(usage, "completion_tokens", None),
+            )
 
         choice = completion.choices[0]
         finish_reason = getattr(choice, "finish_reason", None)
@@ -245,9 +254,9 @@ def call_gemini(query: str, history: List[ChatMessageModel]) -> Optional[ModelOu
         logger.warning("Gemini client is not initialized.")
         return None
     try:
-        # Build structured contents with proper roles (B2)
+        # Build structured contents with proper roles (B2), capped at last 6 messages
         contents = []
-        for msg in history:
+        for msg in history[-6:]:
             role = "user" if msg.role == "user" else "model"
             contents.append(types.Content(role=role, parts=[types.Part.from_text(text=msg.content)]))
         contents.append(types.Content(role="user", parts=[types.Part.from_text(text=query)]))
