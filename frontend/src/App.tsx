@@ -83,7 +83,7 @@ function ProfileImage({ className = "" }: { className?: string }) {
     <div className="relative w-full h-full overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 flex items-center justify-center">
       {/* Neutral placeholder until loaded */}
       {!isLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 animate-pulse">
+        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 animate-pulse motion-reduce:animate-none">
           <img 
             src="/assets/memoji/landing.png" 
             alt="" 
@@ -314,6 +314,25 @@ export default function App() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    const apiUrl = import.meta.env.VITE_API_URL;
+    if (!apiUrl) return;
+    const baseUrl = apiUrl.replace(/\/+$/, '');
+    const warmUp = () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      fetch(`${baseUrl}/api/health`, { method: 'GET', signal: controller.signal })
+        .catch(() => {})
+        .finally(() => clearTimeout(timer));
+    };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(warmUp, { timeout: 1000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(warmUp, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
   const handleQuery = async (
     query: string, 
     typeHint: MessageIntent = 'general',
@@ -536,9 +555,15 @@ export default function App() {
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}
             className="fixed inset-0 z-0 pointer-events-none"
           >
-            <div className={`absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] transition-colors duration-500 ${theme === 'dark' ? 'bg-purple-900/10' : 'bg-purple-200/40'}`} />
-            <div className={`absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] transition-colors duration-500 ${theme === 'dark' ? 'bg-blue-900/10' : 'bg-blue-200/40'}`} />
-            <div className={`absolute top-[20%] right-[10%] w-[30%] h-[30%] rounded-full blur-[100px] transition-colors duration-500 ${theme === 'dark' ? 'bg-orange-900/5' : 'bg-orange-100/40'}`} />
+            <div
+              className="absolute inset-0 transition-opacity duration-500"
+              style={{
+                backgroundImage:
+                  theme === 'dark'
+                    ? 'radial-gradient(circle at 10% 10%, rgba(88, 28, 135, 0.14) 0%, transparent 45%), radial-gradient(circle at 90% 90%, rgba(30, 58, 138, 0.14) 0%, transparent 45%), radial-gradient(circle at 75% 35%, rgba(124, 45, 18, 0.08) 0%, transparent 38%)'
+                    : 'radial-gradient(circle at 10% 10%, rgba(233, 213, 255, 0.45) 0%, transparent 45%), radial-gradient(circle at 90% 90%, rgba(191, 219, 254, 0.45) 0%, transparent 45%), radial-gradient(circle at 75% 35%, rgba(255, 237, 213, 0.45) 0%, transparent 38%)',
+              }}
+            />
             <div className={`absolute bottom-16 sm:bottom-20 left-1/2 transform -translate-x-1/2 text-[7vw] sm:text-[5.5vw] md:text-[4.5vw] font-bold tracking-tighter whitespace-nowrap select-none transition-colors duration-500 ${
               theme === 'dark' ? 'text-zinc-800/30' : 'text-slate-200/40'
             }`}>
@@ -565,11 +590,11 @@ export default function App() {
           <AnimatePresence>
             {viewState === 'landing' && (
               <motion.a 
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                exit={{ opacity: 0 }}
                 href={contactData.resumeUrl} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className={`inline-flex items-center gap-2 backdrop-blur-xl border shadow-[0_8px_32px_rgba(0,0,0,0.05)] px-5 py-2.5 rounded-full text-sm font-medium transition-all pointer-events-auto ${
+                className={`inline-flex items-center gap-2 backdrop-blur-xl glass-surface border shadow-[0_8px_32px_rgba(0,0,0,0.05)] px-5 py-2.5 rounded-full text-sm font-medium transition-all pointer-events-auto ${
                   theme === 'dark' 
                     ? 'bg-zinc-900/30 border-zinc-800/50 hover:bg-zinc-800/50 text-zinc-300' 
                     : 'bg-white/30 border-white/50 hover:bg-white/50 text-slate-700'
@@ -709,7 +734,7 @@ function LandingView({
       )}
       <motion.div 
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
+        exit={{ opacity: 0, y: -20 }}
         transition={{ duration: 0.4 }}
         className="flex flex-col items-center justify-center w-full max-w-3xl mt-24 md:mt-32 px-4"
       >
@@ -722,19 +747,13 @@ function LandingView({
           </h1>
         </div>
 
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3, delay: 0.05 }}
+        <div 
           className="w-24 h-24 mb-8 flex items-center justify-center text-5xl"
         >
           <MemojiAvatar type="landing" className="w-full h-full" />
-        </motion.div>
+        </div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
+        <div 
           className="w-full relative max-w-xl mb-10"
         >
           <AnimatedPlaceholderInput 
@@ -745,7 +764,7 @@ function LandingView({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
             ariaLabel="Ask Vaibhav a question or enter a command"
-            className={`w-full backdrop-blur-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.06)] rounded-full py-4 pl-6 pr-14 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all placeholder:text-slate-500 disabled:opacity-60 disabled:cursor-not-allowed ${
+            className={`w-full backdrop-blur-2xl glass-surface border shadow-[0_8px_32px_rgba(0,0,0,0.06)] rounded-full py-4 pl-6 pr-14 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all placeholder:text-slate-500 disabled:opacity-60 disabled:cursor-not-allowed ${
               theme === 'dark' 
                 ? 'bg-zinc-900/40 border-zinc-800/60 text-zinc-100' 
                 : 'bg-white/40 border-white/60 text-slate-800'
@@ -759,12 +778,9 @@ function LandingView({
           >
             <ArrowRight className="w-5 h-5" />
           </button>
-        </motion.div>
+        </div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.15 }}
+        <div 
           className="flex flex-wrap justify-center gap-3"
         >
           {PROMPT_CHIPS.map((chip) => {
@@ -779,7 +795,7 @@ function LandingView({
               />
             );
           })}
-        </motion.div>
+        </div>
       </motion.div>
     </>
   );
@@ -789,7 +805,7 @@ function LandingPrompt({ icon, label, onClick, theme }: { icon: React.ReactNode,
   return (
     <button 
       onClick={onClick}
-      className={`flex items-center gap-2 backdrop-blur-xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] px-6 py-3 rounded-2xl hover:scale-105 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] transition-all text-sm font-medium cursor-pointer ${
+      className={`flex items-center gap-2 backdrop-blur-xl glass-surface border shadow-[0_8px_32px_rgba(0,0,0,0.04)] px-6 py-3 rounded-2xl hover:scale-105 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] transition-all text-sm font-medium cursor-pointer ${
         theme === 'dark' 
           ? 'bg-zinc-900/30 border-zinc-800/50 hover:bg-zinc-800/50 text-zinc-300' 
           : 'bg-white/30 border-white/50 hover:bg-white/60 text-slate-700'
@@ -859,12 +875,12 @@ function ChatView({
                 theme === 'dark' ? 'bg-zinc-900 border border-zinc-800/80 text-zinc-300' : 'bg-slate-100 text-slate-700'
               }`}>
                 <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '0ms' }} />
+                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '150ms' }} />
+                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '300ms' }} />
                 </div>
                 {typingStatus === 'waking' && (
-                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 animate-pulse ml-1">
+                  <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 animate-pulse motion-reduce:animate-none ml-1">
                     Waking up the server...
                   </span>
                 )}
@@ -974,7 +990,7 @@ function ChatPrompt({ icon, label, onClick, theme }: { icon: React.ReactNode, la
   return (
     <button 
       onClick={onClick}
-      className={`flex items-center gap-1.5 backdrop-blur-md border shadow-sm px-4 py-2.5 rounded-full transition-colors text-[13px] font-semibold h-full whitespace-nowrap cursor-pointer ${
+      className={`flex items-center gap-1.5 backdrop-blur-md glass-surface border shadow-sm px-4 py-2.5 rounded-full transition-colors text-[13px] font-semibold h-full whitespace-nowrap cursor-pointer ${
         theme === 'dark' 
           ? 'bg-zinc-900/40 border-zinc-800/60 hover:bg-zinc-800/60 text-zinc-300' 
           : 'bg-white/40 border-white/60 hover:bg-white/60 text-slate-700'

@@ -72,8 +72,6 @@ export default function ExperienceTimeline() {
               >
                 {exp.ongoing ? (
                   <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
                     whileHover={{ scale: 1.1 }}
                   >
                     <RefreshCw className="w-4 h-4 stroke-[2.5]" />

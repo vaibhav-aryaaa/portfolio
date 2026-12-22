@@ -1,7 +1,9 @@
 import os
 import json
 import re
+import time
 import logging
+from contextvars import ContextVar
 from typing import Literal, Optional, List
 from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -196,10 +198,25 @@ def restore_contractions(text: str) -> str:
     text = re.sub(r"\b[Tt]heyve\b", "they've", text)
     return text
 
+_last_groq_failure: ContextVar[str] = ContextVar("_last_groq_failure", default="none")
+
+def _classify_groq_error(exc: Exception) -> str:
+    status_code = getattr(exc, "status_code", None)
+    if status_code == 429:
+        return "429"
+    name = type(exc).__name__.lower()
+    msg = str(exc).lower()
+    if "timeout" in name or "timed out" in msg or "timeout" in msg or isinstance(exc, TimeoutError):
+        return "timeout"
+    if "429" in msg or "rate limit" in msg or "ratelimit" in msg:
+        return "429"
+    return "other"
+
 # Core provider call functions (B2, B3, Follow-up 2)
 def call_groq(query: str, history: List[ChatMessageModel]) -> Optional[ModelOutputSchema]:
     if not client:
         logger.warning("Groq client is not initialized.")
+        _last_groq_failure.set("other")
         return None
     try:
         recent_history = history[-6:]
@@ -231,22 +248,27 @@ def call_groq(query: str, history: List[ChatMessageModel]) -> Optional[ModelOutp
 
         if finish_reason == "length":
             logger.warning("Groq response truncated (finish_reason=length). Falling back.")
+            _last_groq_failure.set("other")
             return None
 
         raw_content = choice.message.content
         if not raw_content or not raw_content.strip():
             logger.warning("Groq returned empty content.")
+            _last_groq_failure.set("other")
             return None
 
         data = json.loads(raw_content)
         if not isinstance(data, dict):
             logger.warning("Groq output is not a JSON object.")
+            _last_groq_failure.set("other")
             return None
 
         validated = ModelOutputSchema(**data)
+        _last_groq_failure.set("none")
         return validated
     except Exception as e:
         logger.warning("Groq call failed with exception: %s", str(e))
+        _last_groq_failure.set(_classify_groq_error(e))
         return None
 
 def call_gemini(query: str, history: List[ChatMessageModel]) -> Optional[ModelOutputSchema]:
@@ -308,21 +330,38 @@ def health_endpoint():
 @app.post("/api/chat", response_model=ChatResponse)
 @limiter.limit("20/minute")
 def chat_endpoint(request: Request, chat_request: ChatRequest):
+    start_ts = time.monotonic()
+    _last_groq_failure.set("none")
     provider = "groq"
     validated_output = call_groq(chat_request.query, chat_request.history)
+    groq_failed = _last_groq_failure.get()
 
     if validated_output is None:
         logger.info("Triggering fallback to Gemini...")
         provider = "gemini"
         validated_output = call_gemini(chat_request.query, chat_request.history)
 
+    total_ms = int((time.monotonic() - start_ts) * 1000)
+
     if validated_output is None:
+        logger.info(
+            "Chat request completed: provider=none total_ms=%d groq_failed=%s",
+            total_ms,
+            groq_failed,
+        )
         logger.error("Both primary (Groq) and fallback (Gemini) providers failed.")
         # Return generic error with 503; do not leak internal model details or keys (B8)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="The assistant is temporarily unavailable."
         )
+
+    logger.info(
+        "Chat request completed: provider=%s total_ms=%d groq_failed=%s",
+        provider,
+        total_ms,
+        groq_failed,
+    )
 
     ai_text = restore_contractions(validated_output.ai_text)
 

@@ -293,5 +293,26 @@
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (function() {
+        setTimeout(function() {
+          var root = document.getElementById('root');
+          if (!root) return;
+          if (!root.querySelector('input')) {
+            console.error('[Watchdog] Landing content did not render within 6s; showing fallback UI.');
+            var isDark = document.documentElement.classList.contains('dark');
+            root.innerHTML =
+              '<div role="alert" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,-apple-system,sans-serif;background:' +
+              (isDark ? '#000000' : '#FDFDFD') + ';color:' + (isDark ? '#f1f5f9' : '#1e293b') + ';">' +
+              '<p style="font-size:1.5rem;font-style:italic;margin:0 0 8px 0;">Hey, I\u2019m Vaibhav \uD83D\uDC4B</p>' +
+              '<h1 style="font-size:3rem;font-weight:700;margin:0 0 24px 0;">AI Engineer</h1>' +
+              '<p style="font-size:1rem;margin:0 0 16px 0;">Something went wrong. ' +
+              '<button type="button" onclick="window.location.reload()" style="background:#2563eb;color:#ffffff;border:none;border-radius:9999px;padding:8px 18px;font-size:0.95rem;font-weight:500;cursor:pointer;margin-left:6px;">Reload</button></p>' +
+              '<a href="mailto:vaibhavarya338@gmail.com" style="color:#2563eb;text-decoration:underline;font-size:0.95rem;">vaibhavarya338@gmail.com</a>' +
+              '</div>';
+          }
+        }, 6000);
+      })();
+    </script>
   </body>
 </html>
