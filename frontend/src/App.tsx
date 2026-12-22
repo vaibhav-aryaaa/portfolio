@@ -722,19 +722,13 @@ function LandingView({
           </h1>
         </div>
 
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3, delay: 0.05 }}
+        <div 
           className="w-24 h-24 mb-8 flex items-center justify-center text-5xl"
         >
           <MemojiAvatar type="landing" className="w-full h-full" />
-        </motion.div>
+        </div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
+        <div 
           className="w-full relative max-w-xl mb-10"
         >
           <AnimatedPlaceholderInput 
@@ -759,12 +753,9 @@ function LandingView({
           >
             <ArrowRight className="w-5 h-5" />
           </button>
-        </motion.div>
+        </div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.15 }}
+        <div 
           className="flex flex-wrap justify-center gap-3"
         >
           {PROMPT_CHIPS.map((chip) => {
@@ -779,7 +770,7 @@ function LandingView({
               />
             );
           })}
-        </motion.div>
+        </div>
       </motion.div>
     </>
   );
