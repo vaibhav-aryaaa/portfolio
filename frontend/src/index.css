@@ -123,3 +123,17 @@ body.dark {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+/* Disable expensive backdrop-filter on small/touch screens and use solid fallback */
+@media (max-width: 767px), (pointer: coarse) {
+  [class*="backdrop-blur"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .glass-surface {
+    background-color: rgba(255, 255, 255, 0.88) !important;
+  }
+  .dark .glass-surface {
+    background-color: rgba(24, 24, 27, 0.88) !important;
+  }
+}
