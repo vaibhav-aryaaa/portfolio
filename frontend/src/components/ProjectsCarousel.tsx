@@ -22,9 +22,9 @@ export function ProjectsCarousel({ onSelectProject, theme }: ProjectsCarouselPro
   return (
     <section 
       aria-labelledby="projects-carousel-heading"
-      className="w-full flex flex-col items-center mb-10 relative"
+      className="w-full flex flex-col items-center mb-6 sm:mb-10 relative"
     >
-      <div className="w-full text-left mb-6">
+      <div className="w-full text-left mb-3 sm:mb-6">
         <h2 id="projects-carousel-heading" className={`text-3xl font-bold tracking-tight transition-colors duration-500 ${theme === 'dark' ? 'text-slate-100' : 'text-slate-800'}`}>
           My Projects
         </h2>
@@ -35,7 +35,7 @@ export function ProjectsCarousel({ onSelectProject, theme }: ProjectsCarouselPro
         ref={scrollRef}
         role="region"
         aria-label="Projects list"
-        className="w-full flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide no-scrollbar pt-4 pb-6 -mx-4 px-4 sm:mx-0 sm:px-0"
+        className="w-full flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide no-scrollbar pt-2 pb-4 sm:pt-4 sm:pb-6 -mx-4 px-4 sm:mx-0 sm:px-0"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
         {projectsData.map((project) => (
@@ -44,7 +44,7 @@ export function ProjectsCarousel({ onSelectProject, theme }: ProjectsCarouselPro
             key={project.id}
             onClick={() => onSelectProject(project)}
             aria-label={`View details for ${project.title}: ${project.category}`}
-            className="text-left shrink-0 w-72 h-96 bg-slate-900 rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden cursor-pointer group snap-center shadow-lg transition-all hover:shadow-xl hover:-translate-y-2 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none border-0"
+            className="text-left shrink-0 w-[78vw] max-w-72 sm:w-72 h-[min(24rem,52vh)] sm:h-96 bg-slate-900 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 flex flex-col relative overflow-hidden cursor-pointer group snap-center shadow-lg transition-all hover:shadow-xl hover:-translate-y-2 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none border-0"
             style={{ isolation: 'isolate' }}
           >
             {/* Background Image with Overlay */}

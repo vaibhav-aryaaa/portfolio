@@ -850,7 +850,7 @@ function ChatView({
     >
       <div 
         aria-live="polite"
-        className="w-full max-w-4xl flex-1 flex flex-col relative z-10 pb-40"
+        className="w-full max-w-4xl flex-1 flex flex-col relative z-10 pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-40"
       >
         
         <motion.div 
@@ -939,7 +939,11 @@ function ChatView({
       </div>
 
       <div 
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-2xl px-4 flex flex-col items-center z-30"
+        className={`fixed bottom-0 left-0 right-0 md:bottom-6 md:left-1/2 md:right-auto md:-translate-x-1/2 w-full md:max-w-2xl px-4 pt-6 md:pt-0 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-0 flex flex-col items-center z-30 md:bg-none ${
+          theme === 'dark'
+            ? 'bg-gradient-to-t from-black via-black/95 via-80% to-transparent'
+            : 'bg-gradient-to-t from-white via-white/95 via-80% to-transparent'
+        }`}
       >
         <MagnifyingContainer>
           {PROMPT_CHIPS.map((chip) => {
@@ -990,10 +994,10 @@ function ChatPrompt({ icon, label, onClick, theme }: { icon: React.ReactNode, la
   return (
     <button 
       onClick={onClick}
-      className={`flex items-center gap-1.5 backdrop-blur-md glass-surface border shadow-sm px-4 py-2.5 rounded-full transition-colors text-[13px] font-semibold h-full whitespace-nowrap cursor-pointer ${
+      className={`flex items-center gap-1.5 backdrop-blur-md border shadow-sm px-3 py-1.5 md:px-4 md:py-2.5 min-h-[36px] rounded-full transition-colors text-xs md:text-[13px] font-semibold h-full whitespace-nowrap cursor-pointer ${
         theme === 'dark' 
-          ? 'bg-zinc-900/40 border-zinc-800/60 hover:bg-zinc-800/60 text-zinc-300' 
-          : 'bg-white/40 border-white/60 hover:bg-white/60 text-slate-700'
+          ? 'bg-zinc-900/95 md:bg-zinc-900/40 border-zinc-800 md:border-zinc-800/60 hover:bg-zinc-800/60 text-zinc-200 md:text-zinc-300' 
+          : 'bg-slate-50/95 md:bg-white/40 border-slate-200/80 md:border-white/60 hover:bg-white/60 text-slate-700'
       }`}
     >
       {icon}
@@ -1008,7 +1012,7 @@ function MagnifyingContainer({ children }: { children: React.ReactNode }) {
     <motion.div 
       onMouseMove={(e) => mouseX.set(e.pageX)}
       onMouseLeave={() => mouseX.set(Infinity)}
-      className="flex overflow-x-auto md:overflow-x-visible flex-nowrap md:flex-wrap justify-start md:justify-center gap-2 mb-4 h-[46px] md:h-[38px] items-center md:items-end pointer-events-auto w-full max-w-full px-4 md:px-0 no-scrollbar"
+      className="flex overflow-x-auto md:overflow-x-visible flex-nowrap md:flex-wrap justify-start md:justify-center gap-2 mb-2.5 md:mb-4 h-[40px] md:h-[38px] items-center md:items-end pointer-events-auto w-full max-w-full px-4 md:px-0 no-scrollbar"
     >
       {React.Children.map(children, (child) => 
         React.isValidElement(child) ? React.cloneElement(child as React.ReactElement<{ mouseX?: MotionValue<number> }>, { mouseX }) : child
