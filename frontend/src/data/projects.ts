@@ -15,7 +15,7 @@ export const projectsData: Project[] = [
     category: "AI in Mathematics",
     title: "SolveIQ",
     thumbnail: "/assets/projects/solveiq-thumb.jpg",
-    description: "An AI-native mathematical workspace bridging digital handwriting, an infinite vector canvas, and multimodal AI. Supports persistent multi-canvas notebooks, variable dependency memory across equations, targeted region solving, offline-first IndexedDB sync, and the conversational 'Vector' math co-pilot with LaTeX/MathJax rendering.",
+    description: "An AI-native mathematical workspace bridging digital handwriting, an infinite vector canvas, and multimodal AI. Features a two-tiered solver (fast path with on-demand step-by-step explanations and answer verification), persistent multi-canvas notebooks with folders and read-only share links, variable memory across equations, offline-first IndexedDB sync with Supabase cloud backup, and the conversational 'Vector' math co-pilot with LaTeX/MathJax rendering.",
     technologies: [
       "React 19",
       "Vite",
@@ -65,7 +65,8 @@ export const projectsData: Project[] = [
       { label: "GitHub Repository", url: "https://github.com/vaibhav-aryaaa/multi-agent-research-system" }
     ],
     screenshots: [
-      "/assets/projects/agentflow-ss1.jpg"
+      "/assets/projects/agentflow-ss1.jpg",
+      "/assets/projects/agentflow-ss2.jpg"
     ]
   },
   {
